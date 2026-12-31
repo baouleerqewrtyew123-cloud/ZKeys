@@ -102,7 +102,33 @@ object GlassUi {
     fun dp(ctx: Context, v: Float): Int = (v * ctx.resources.displayMetrics.density).toInt()
     fun alpha(color: Int, a: Float): Int = withAlpha(color, a)
 
-    fun palette(style: UiStyle): UiPalette = when (style) {
+    fun palette(style: UiStyle, accentOverride: Int = 0): UiPalette {
+        val base = paletteBase(style)
+        if (Color.alpha(accentOverride) == 0) return base
+        val acc = accentOverride or 0xFF000000.toInt()
+        val acc2 = blendColors(acc, WHITE, if (base.isLight) 0.22f else 0.30f)
+        val lum = (0.299f * Color.red(acc) + 0.587f * Color.green(acc) + 0.114f * Color.blue(acc)) / 255f
+        val onAcc = if (lum > 0.62f) 0xFF0A0A14.toInt() else WHITE
+        val iconFg = if (base.isLight) acc else blendColors(acc, WHITE, 0.38f)
+        val iconAlpha = when (style) {
+            UiStyle.MINIMAL -> 0.20f
+            UiStyle.LIQUID -> 0.30f
+            UiStyle.FROSTED -> 0.15f
+        }
+        return base.copy(
+            accent = acc,
+            accent2 = acc2,
+            onAccent = onAcc,
+            chipActive = acc,
+            chipActiveText = onAcc,
+            toggleOn = acc,
+            thumbOn = onAcc,
+            iconBg = withAlpha(acc, iconAlpha),
+            iconFg = iconFg
+        )
+    }
+
+    private fun paletteBase(style: UiStyle): UiPalette = when (style) {
         UiStyle.MINIMAL -> UiPalette(
             style = style, isLight = false,
             bgTop = 0xFF0C0C11.toInt(), bgBottom = 0xFF060609.toInt(),

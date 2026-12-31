@@ -7,8 +7,10 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -247,16 +249,189 @@ object Presets {
             "specialBg" to 0xFF232328, "specialBgPressed" to 0xFF4A4A52,
             "actionBg" to 0xFFD97757, "actionBgPressed" to 0xFFE8946F, "actionText" to 0xFF1B1B1F,
             "radius" to 42f, "keyGap" to 4f, "rowGap" to 7f
+        ),
+
+        "Graphite" to t(
+            "bgStart" to 0xFF1C1C1E, "bgEnd" to 0xFF141416,
+            "keyBg" to 0xFF2C2C2E, "keyBgPressed" to 0xFF48484A,
+            "specialBg" to 0xFF232325, "specialBgPressed" to 0xFF3A3A3C,
+            "actionBg" to 0xFF636366, "actionBgPressed" to 0xFF7C7C80, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFFF2F2F7, "specialText" to 0xFFD1D1D6, "hintText" to 0xFF8E8E93,
+            "border" to 0x22FFFFFF, "accent" to 0xFFAEAEB2, "radius" to 12f,
+            "popupBg" to 0xFF3A3A3C, "popupText" to 0xFFFFFFFF,
+            "pillBg" to 0x22FFFFFF, "pillText" to 0xFFF2F2F7
+        ),
+
+        "Midnight Blue" to t(
+            "bgStart" to 0xFF071426, "bgEnd" to 0xFF0A1F3A, "bgAngle" to 90f,
+            "keyBg" to 0xFF12294A, "keyBgPressed" to 0xFF1F4270,
+            "specialBg" to 0xFF0E2038, "specialBgPressed" to 0xFF1B3A62,
+            "actionBg" to 0xFF3B9EFF, "actionBgPressed" to 0xFF66B4FF, "actionText" to 0xFF04101F,
+            "keyText" to 0xFFEAF4FF, "specialText" to 0xFFA9C7EC, "hintText" to 0xFF6F95C4,
+            "border" to 0x2E7DD3FC, "accent" to 0xFF3B9EFF, "radius" to 13f, "shadow" to 1,
+            "popupBg" to 0xFF16345A, "popupText" to 0xFFEAF4FF,
+            "pillBg" to 0x223B9EFF, "pillText" to 0xFFEAF4FF
+        ),
+
+        "Nord" to t(
+            "bgStart" to 0xFF2E3440, "bgEnd" to 0xFF272C36,
+            "keyBg" to 0xFF3B4252, "keyBgPressed" to 0xFF4C566A,
+            "specialBg" to 0xFF343B49, "specialBgPressed" to 0xFF434C5E,
+            "actionBg" to 0xFF88C0D0, "actionBgPressed" to 0xFFA3D4E0, "actionText" to 0xFF1E222A,
+            "keyText" to 0xFFECEFF4, "specialText" to 0xFFD8DEE9, "hintText" to 0xFF8B93A7,
+            "border" to 0x26FFFFFF, "accent" to 0xFF88C0D0, "radius" to 12f,
+            "popupBg" to 0xFF434C5E, "popupText" to 0xFFECEFF4,
+            "pillBg" to 0x2688C0D0, "pillText" to 0xFFECEFF4
+        ),
+
+        "Dracula" to t(
+            "bgStart" to 0xFF282A36, "bgEnd" to 0xFF21222C,
+            "keyBg" to 0xFF414458, "keyBgPressed" to 0xFF565A73,
+            "specialBg" to 0xFF343746, "specialBgPressed" to 0xFF4A4D63,
+            "actionBg" to 0xFFBD93F9, "actionBgPressed" to 0xFFD3B4FF, "actionText" to 0xFF1D1A26,
+            "keyText" to 0xFFF8F8F2, "specialText" to 0xFFC9CCE0, "hintText" to 0xFF8A8FA8,
+            "border" to 0x2ABD93F9, "accent" to 0xFFBD93F9, "radius" to 13f,
+            "popupBg" to 0xFF4A4D63, "popupText" to 0xFFF8F8F2,
+            "pillBg" to 0x2ABD93F9, "pillText" to 0xFFF8F8F2
+        ),
+
+        "Sakura" to t(
+            "bgStart" to 0xFFFFF1F5, "bgEnd" to 0xFFFFE1EA,
+            "keyBg" to 0xFFFFFFFF, "keyBgPressed" to 0xFFFFD0DE,
+            "specialBg" to 0xFFFFE6EE, "specialBgPressed" to 0xFFFFC2D6,
+            "actionBg" to 0xFFFF7FA8, "actionBgPressed" to 0xFFFF9DBD, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF4A2333, "specialText" to 0xFF7A4258, "hintText" to 0xFFB17D92,
+            "border" to 0x33000000, "accent" to 0xFFFF7FA8, "radius" to 15f, "shadow" to 1,
+            "shadowColor" to 0x22FF7FA8, "popupBg" to 0xFFFFFFFF, "popupText" to 0xFF4A2333,
+            "pillBg" to 0x33FF7FA8, "pillText" to 0xFF4A2333
+        ),
+
+        "Mint" to t(
+            "bgStart" to 0xFFECFDF5, "bgEnd" to 0xFFD8F7E8,
+            "keyBg" to 0xFFFFFFFF, "keyBgPressed" to 0xFFC4F1DC,
+            "specialBg" to 0xFFE1FAEE, "specialBgPressed" to 0xFFB9EBD4,
+            "actionBg" to 0xFF10B981, "actionBgPressed" to 0xFF34D399, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF0E3A2C, "specialText" to 0xFF2F6552, "hintText" to 0xFF7FA99A,
+            "border" to 0x26000000, "accent" to 0xFF10B981, "radius" to 14f,
+            "popupBg" to 0xFFFFFFFF, "popupText" to 0xFF0E3A2C,
+            "pillBg" to 0x2610B981, "pillText" to 0xFF0E3A2C
+        ),
+
+        "Coffee" to t(
+            "bgStart" to 0xFF2B1D14, "bgEnd" to 0xFF1F140E,
+            "keyBg" to 0xFF3E2B1E, "keyBgPressed" to 0xFF5A4030,
+            "specialBg" to 0xFF33231A, "specialBgPressed" to 0xFF4E3829,
+            "actionBg" to 0xFFD49A6A, "actionBgPressed" to 0xFFE4B48A, "actionText" to 0xFF2B1D14,
+            "keyText" to 0xFFF5E6D8, "specialText" to 0xFFD8BFA9, "hintText" to 0xFF9D7F68,
+            "border" to 0x2AD49A6A, "accent" to 0xFFD49A6A, "radius" to 12f,
+            "popupBg" to 0xFF4E3829, "popupText" to 0xFFF5E6D8,
+            "pillBg" to 0x2AD49A6A, "pillText" to 0xFFF5E6D8
+        ),
+
+        "Solarized Light" to t(
+            "bgStart" to 0xFFFDF6E3, "bgEnd" to 0xFFEEE8D5,
+            "keyBg" to 0xFFFDFBF3, "keyBgPressed" to 0xFFE3DDC8,
+            "specialBg" to 0xFFF0EAD8, "specialBgPressed" to 0xFFD8D1BA,
+            "actionBg" to 0xFF268BD2, "actionBgPressed" to 0xFF4AA0DE, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF073642, "specialText" to 0xFF586E75, "hintText" to 0xFF93A1A1,
+            "border" to 0x22000000, "accent" to 0xFF268BD2, "radius" to 12f,
+            "popupBg" to 0xFFFFFFFF, "popupText" to 0xFF073642,
+            "pillBg" to 0x26268BD2, "pillText" to 0xFF073642
+        ),
+
+        "Cyberpunk" to t(
+            "bgStart" to 0xFF12061F, "bgEnd" to 0xFF0A0413,
+            "keyBg" to 0xFF1F0B36, "keyBgPressed" to 0xFF3B1566,
+            "specialBg" to 0xFF180A2B, "specialBgPressed" to 0xFF32125A,
+            "actionBg" to 0xFFFCE900, "actionBgPressed" to 0xFFFFF44D, "actionText" to 0xFF12061F,
+            "keyText" to 0xFFFDFDFF, "specialText" to 0xFF00E5FF, "hintText" to 0xFFB86BFF,
+            "border" to 0x8800E5FF, "borderW" to 1f, "accent" to 0xFFFCE900, "radius" to 11f,
+            "popupBg" to 0xFF2B1048, "popupText" to 0xFF00E5FF,
+            "pillBg" to 0x33FCE900, "pillText" to 0xFFFCE900
+        ),
+
+        "Ocean Glass" to t(
+            "bgStart" to 0xCC0A2540, "bgEnd" to 0xCC06182B, "bgAngle" to 90f,
+            "keyBg" to 0x33FFFFFF, "keyBgPressed" to 0x66FFFFFF,
+            "specialBg" to 0x22FFFFFF, "specialBgPressed" to 0x55FFFFFF,
+            "actionBg" to 0xFF22D3EE, "actionBgPressed" to 0xFF67E8F9, "actionText" to 0xFF04131F,
+            "keyText" to 0xFFF0F9FF, "specialText" to 0xFFBAE6FD, "hintText" to 0xFF7FB6D6,
+            "border" to 0x66FFFFFF, "borderW" to 1f, "accent" to 0xFF22D3EE,
+            "glass" to true, "glassBlur" to 60f, "glassGloss" to 55f, "glassRim" to 75f,
+            "radius" to 16f, "shadow" to 1, "shadowColor" to 0x33000000,
+            "pressScale" to 1.08f, "keyGap" to 4f, "rowGap" to 6f, "bgDim" to 30f,
+            "popupBg" to 0xF20A2540, "popupText" to 0xFFF0F9FF,
+            "pillBg" to 0x33FFFFFF, "pillText" to 0xFFF0F9FF
+        ),
+
+        "Sunset Glass" to t(
+            "bgStart" to 0xCC33103A, "bgEnd" to 0xCC1B0A24, "bgAngle" to 90f,
+            "keyBg" to 0x33FFFFFF, "keyBgPressed" to 0x66FFFFFF,
+            "specialBg" to 0x22FFFFFF, "specialBgPressed" to 0x55FFFFFF,
+            "actionBg" to 0xFFFF7E5F, "actionBgPressed" to 0xFFFFA188, "actionText" to 0xFF2A0A14,
+            "keyText" to 0xFFFFF5F7, "specialText" to 0xFFFFD6DE, "hintText" to 0xFFD99BAE,
+            "border" to 0x66FFFFFF, "borderW" to 1f, "accent" to 0xFFFFB86C,
+            "glass" to true, "glassBlur" to 60f, "glassGloss" to 50f, "glassRim" to 70f,
+            "radius" to 16f, "shadow" to 1, "shadowColor" to 0x33000000,
+            "pressScale" to 1.08f, "keyGap" to 4f, "rowGap" to 6f, "bgDim" to 30f,
+            "popupBg" to 0xF233103A, "popupText" to 0xFFFFF5F7,
+            "pillBg" to 0x33FFFFFF, "pillText" to 0xFFFFF5F7
+        ),
+
+        "Lavender" to t(
+            "bgStart" to 0xFFF5F3FF, "bgEnd" to 0xFFE9E3FF,
+            "keyBg" to 0xFFFFFFFF, "keyBgPressed" to 0xFFD9D0FA,
+            "specialBg" to 0xFFEDE8FF, "specialBgPressed" to 0xFFCEC2F5,
+            "actionBg" to 0xFF7C3AED, "actionBgPressed" to 0xFF9B67F5, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF2B1E4A, "specialText" to 0xFF5B4785, "hintText" to 0xFF9A8BC0,
+            "border" to 0x22000000, "accent" to 0xFF7C3AED, "radius" to 15f,
+            "popupBg" to 0xFFFFFFFF, "popupText" to 0xFF2B1E4A,
+            "pillBg" to 0x267C3AED, "pillText" to 0xFF2B1E4A
+        ),
+
+        "AMOLED Red" to t(
+            "bgStart" to 0xFF000000, "bgEnd" to 0xFF000000,
+            "keyBg" to 0xFF0C0C0C, "keyBgPressed" to 0xFF2A0A0E,
+            "specialBg" to 0xFF141414, "specialBgPressed" to 0xFF331016,
+            "actionBg" to 0xFFFF3B5C, "actionBgPressed" to 0xFFFF6B84, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFFFFFFFF, "specialText" to 0xFFFFB3C0, "hintText" to 0xFF8A5A66,
+            "border" to 0x33FF3B5C, "borderW" to 0.75f, "accent" to 0xFFFF3B5C, "radius" to 11f,
+            "popupBg" to 0xFF1A0A0E, "popupText" to 0xFFFFFFFF,
+            "pillBg" to 0x33FF3B5C, "pillText" to 0xFFFFB3C0
+        ),
+
+        "Paper" to t(
+            "bgStart" to 0xFFF7F5F0, "bgEnd" to 0xFFEFEBE2,
+            "keyBg" to 0xFFFFFFFF, "keyBgPressed" to 0xFFE2DCD0,
+            "specialBg" to 0xFFECE7DC, "specialBgPressed" to 0xFFD8D0C1,
+            "actionBg" to 0xFF111111, "actionBgPressed" to 0xFF333333, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF1A1A1A, "specialText" to 0xFF4A4A4A, "hintText" to 0xFF9A958C,
+            "border" to 0x1F000000, "accent" to 0xFF111111, "radius" to 10f,
+            "popupBg" to 0xFFFFFFFF, "popupText" to 0xFF1A1A1A,
+            "pillBg" to 0x14111111, "pillText" to 0xFF1A1A1A
+        ),
+
+        "Neon Green" to t(
+            "bgStart" to 0xFF03140A, "bgEnd" to 0xFF020B06,
+            "keyBg" to 0xFF0A2A16, "keyBgPressed" to 0xFF145030,
+            "specialBg" to 0xFF082012, "specialBgPressed" to 0xFF104226,
+            "actionBg" to 0xFF39FF88, "actionBgPressed" to 0xFF7CFFAE, "actionText" to 0xFF03140A,
+            "keyText" to 0xFFE8FFEF, "specialText" to 0xFF7DFFA8, "hintText" to 0xFF3E8F5E,
+            "border" to 0x5539FF88, "borderW" to 0.75f, "accent" to 0xFF39FF88, "radius" to 11f,
+            "popupBg" to 0xFF0A2A16, "popupText" to 0xFF39FF88,
+            "pillBg" to 0x3339FF88, "pillText" to 0xFFB8FFD0
         )
     )
 }
 
 /** Фон клавиатуры: градиент + (необязательно) картинка с затемнением. */
-class ThemeBg(private val t: Theme, private val img: Bitmap?) : Drawable() {
+class ThemeBg(private val t: Theme, private val img: Bitmap?, private val roundPx: Float = 0f) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ip = Paint(Paint.FILTER_BITMAP_FLAG)
     private val dim = Paint()
     private val src = Rect()
+    private val rr = RectF()
+    private val clipPath = Path()
 
     override fun onBoundsChange(b: Rect) {
         val a = Math.toRadians(t.num("bgAngle").toDouble())
@@ -271,6 +446,20 @@ class ThemeBg(private val t: Theme, private val img: Bitmap?) : Drawable() {
     override fun draw(c: Canvas) {
         val b = bounds
         if (b.isEmpty) return
+        if (roundPx > 0f) {
+            rr.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
+            clipPath.reset()
+            clipPath.addRoundRect(rr, roundPx, roundPx, Path.Direction.CW)
+            val save = c.save()
+            c.clipPath(clipPath)
+            drawInner(c, b)
+            c.restoreToCount(save)
+        } else {
+            drawInner(c, b)
+        }
+    }
+
+    private fun drawInner(c: Canvas, b: Rect) {
         c.drawRect(b, p)
         val im = img ?: return
         val scale = max(b.width().toFloat() / im.width, b.height().toFloat() / im.height)

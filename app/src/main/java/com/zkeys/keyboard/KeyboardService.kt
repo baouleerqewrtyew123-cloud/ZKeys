@@ -21,6 +21,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.speech.SpeechRecognizer
 import android.util.TypedValue
 import android.widget.HorizontalScrollView
@@ -146,7 +147,6 @@ class KeyboardService : InputMethodService(),
         LocalLlm.init(this)
         dict = Dict.get(this)
         engine = SuggestionEngine(this)
-        autoDownloadLocalModel()
         prefs.sp.registerOnSharedPreferenceChangeListener(this)
         cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.addPrimaryClipChangedListener { grabClip() }
@@ -226,10 +226,14 @@ class KeyboardService : InputMethodService(),
         outer.addView(snow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         outer.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         outer.setOnApplyWindowInsetsListener { _, ins ->
-            val b = if (prefs.choice("navInset") == 1) 0
+            val b = if (!prefs.bool("sysInsets") || prefs.choice("navInset") == 1) 0
             else if (Build.VERSION.SDK_INT >= 30) ins.getInsets(WindowInsets.Type.navigationBars()).bottom
             else 0
-            kv.extraBottom = b.toFloat()
+            if (kv.extraBottom != b.toFloat()) {
+                kv.extraBottom = b.toFloat()
+                kv.requestLayout()
+                kv.invalidate()
+            }
             ins
         }
         ready = true
@@ -240,6 +244,10 @@ class KeyboardService : InputMethodService(),
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
         if (!ready) return
+        // После переключения с другой клавиатуры перечитываем тему, стекло, размеры и отступы,
+        // иначе окно может остаться в старом/недонастроенном виде.
+        refreshAll()
+        outer.requestApplyInsets()
         info = editorInfo
         inputSerial++
         val it = editorInfo?.inputType ?: 0
@@ -289,6 +297,10 @@ class KeyboardService : InputMethodService(),
 
     override fun onWindowShown() {
         super.onWindowShown()
+        if (ready) {
+            refreshAll()
+            outer.requestApplyInsets()
+        }
         grabClip()
     }
 
@@ -343,7 +355,12 @@ class KeyboardService : InputMethodService(),
     private fun refreshAll() {
         if (!ready) return
         theme = prefs.theme()
-        outer.background = ThemeBg(theme, loadBg())
+        val float = prefs.bool("floatMode")
+        val bgBitmap = loadBg()
+        outer.background = if (float) ColorDrawable(Color.TRANSPARENT) else ThemeBg(theme, bgBitmap)
+        col.background = if (float) ThemeBg(theme, bgBitmap, dp(22f).toFloat()) else null
+        val fpad = if (float) dp(5f) else 0
+        col.setPadding(fpad, fpad, fpad, fpad)
         toolbar.theme = theme
         strip.theme = theme
         kv.theme = theme
@@ -366,7 +383,14 @@ class KeyboardService : InputMethodService(),
             lp.width = (resources.displayMetrics.widthPixels * prefs.num("oneHandWidth") / 100f).toInt()
             lp.gravity = if (oh == 1) Gravity.START else Gravity.END
         }
+        if (float) {
+            lp.width = (resources.displayMetrics.widthPixels * 0.92f).toInt()
+            lp.gravity = Gravity.CENTER_HORIZONTAL
+        }
+        lp.topMargin = if (float) dp(6f) else 0
+        lp.bottomMargin = if (float) dp(8f) else 0
         col.layoutParams = lp
+        outer.requestApplyInsets()
 
         try {
             if (Build.VERSION.SDK_INT >= 31) {
@@ -1531,24 +1555,6 @@ class KeyboardService : InputMethodService(),
      * запуске клавиатуры по Wi-Fi. На мобильном трафике не качаем — можно нажать
      * «Скачать» в настройках ZKeys → ИИ → Локально.
      */
-    private fun autoDownloadLocalModel() {
-        try {
-            if (prefs.aiProvider != 3) return
-            val url = prefs.aiUrl
-            if (url.isBlank() || LocalLlm.isReady(url) || LocalLlm.downloading) return
-            if (!LocalLlm.isWifi(this)) return
-            if (!modelToastShown) {
-                modelToastShown = true
-                toast("Скачиваю локальную модель (~159 МБ)…")
-            }
-            LocalLlm.download(url, prefs.aiKey) { pct, err ->
-                if (err != null) toast("Модель не скачалась: $err")
-                else if (pct >= 100) toast("Локальная модель готова")
-            }
-        } catch (e: Throwable) {
-        }
-    }
-
     private fun toast(msg: String) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }

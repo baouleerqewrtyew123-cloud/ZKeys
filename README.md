@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.1-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 1.1"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.2-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 1.2"></a>
   <a href="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml"><img src="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%20%E2%86%92%2016-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0 → 16">
-  <img src="https://img.shields.io/badge/VERSION-1.1-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 1.1">
+  <img src="https://img.shields.io/badge/VERSION-1.2-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 1.2">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="License GPL-3.0-or-later">
 </p>
 
@@ -37,7 +37,7 @@
 ## 📥 Download and install
 
 ### Ready APK (release)
-Download `ZKeys-1.1.apk` from the [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest) page, allow installation from unknown sources and install it.
+Download `ZKeys-1.2.apk` from the [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest) page, allow installation from unknown sources and install it.
 
 ### Fresh build from GitHub Actions
 1. Open the [**Actions**](https://github.com/zzchhczz/ZKeys/actions) tab → the latest successful **Build & Release APK** run.
@@ -90,14 +90,18 @@ Manually: `./gradlew assembleDebug` / `./gradlew assembleRelease` (APK lands in 
   - OpenRouter;
   - any OpenAI-compatible API;
   - Google Gemini;
-  - **local LLM** SmolLM-135M (~159 MB) via MediaPipe `tasks-genai` — downloaded over Wi-Fi into app storage and works offline. This is the default provider.
+  - **local LLM** via MediaPipe `tasks-genai` — pick **any model file** from the phone (no extension or archive checks, no network downloads). Model files can be fetched from the ZKeys GitHub releases page; the model runs fully offline.
 - Edits are applied with undo.
 
 ### Appearance
 - Preset themes (Minimal, Liquid Glass, Frosted Glass and more) and a custom theme: colours, corner radii, gradient or image background.
 - Custom font (`.ttf`) and letter size.
 - Snow and stars on the keyboard (particles, twinkle, wind) — toggled in settings.
-- **Three interface styles** — **Minimal** (deep dark cards, crimson accent), **Liquid Glass** (translucent dark glass, luminous orbs, hairline specular rims) and **Frosted Glass** (light milky frosted panels over a soft pastel backdrop). Switch them right from the welcome screen, the home page or **Themes**; each style also selects a matching keyboard theme.
+- 100% local: no telemetry switches, no analytics, no cloud sync.
+- **Three interface styles** — **Minimal** (deep dark cards, crimson accent), **Liquid Glass** (translucent dark glass, luminous orbs, hairline specular rims) and **Frosted Glass** (light milky frosted panels over a soft pastel backdrop). Switch them right from the welcome screen, the home page, **Themes** or **Appearance**; each style also selects a matching keyboard theme.
+- **Any accent colour** — pick one of 12 swatches or any custom colour in **Themes → Main colour**; the whole interface (cards, switches, chips, highlights, FAB) recolours instantly.
+- **19 keyboard themes** — Minimal, Liquid Glass, Frosted Glass, Ocean Glass, Sunset Glass, Graphite, Midnight Blue, Nord, Dracula, Sakura, Mint, Coffee, Solarized Light, Cyberpunk, Lavender, Paper, Neon Green, AMOLED Red and more, plus your own themes.
+- **Working Appearance screen** — live keyboard preview, inline height/font sliders, one-hand mode, floating keyboard mode, system insets and the **Liquid Glass** switch that turns the whole keyboard into dark liquid glass; all of these are actually applied to the keyboard.
 - **First-launch welcome screen** — explains what ZKeys can do, lets you pick a style, set up suggestions / swipe typing / the number row and then walks through enabling the keyboard in three steps.
 - **Redesigned glass settings** — gradient backgrounds with glowing orbs, glass cards with top gloss and specular rims, styled dialogs, switches, chips, theme previews and the floating try-it button; search and the try-it field are still there.
 - **New adaptive app icon** — a glass keycap with the Z mark and glowing orbs; all in-app icons are still drawn in code.
@@ -138,7 +142,7 @@ Manually: `./gradlew assembleDebug` / `./gradlew assembleRelease` (APK lands in 
 | `Dict.kt` | Personal dictionary (word suggestions + user words for swipe, `learnedWords()`) |
 | `InputLog.kt` | Input log (`Prefs "logOn"`, off by default): writes typed (`'i'`) and deleted (`'d'`) characters to `filesDir/input_log.json`, 2 s batching, retention `logKeep`, `removeAt`/`rewindLast`/`clear`/`fullText` |
 | `AiClient.kt` | AI HTTP client (OpenRouter / OpenAI-compatible / Gemini) |
-| `LocalLlm.kt` | Local LLM (MediaPipe `tasks-genai`) + downloading the `.task` model from Hugging Face into `filesDir/models`; AI provider #3 "Local" |
+| `LocalLlm.kt` | Local LLM (MediaPipe `tasks-genai`): any model file copied into `filesDir/models`, no network download and no strict format filter; AI provider #3 "Local" |
 | `Icons.kt` | All icons are drawn in code: `Icons.draw(canvas, "name", cx, cy, size, paint)` |
 | `spatial/SpatialKeyCorrection.kt` | `KeyboardModel` (key centres, neighbourhood, substitution cost), `SpatialKeyCorrection.resolve` (weighted distance + dynamic hitbox `expectedNextChar`), `neighborLetters` |
 | `engine/Models.kt` | `Candidate`, `SuggestionResult` (center/left/right), `CandidateKind` |
@@ -165,7 +169,7 @@ Manually: `./gradlew assembleDebug` / `./gradlew assembleRelease` (APK lands in 
 - **Neighbouring letters** → `KeyboardView.neighborLetters(x,y)` → `lastTouchAlts` → `SuggestionEngine.suggest` (weighted last-letter variants).
 - **Next word** → after a space, `requestNextWordPrediction` → `SuggestionEngine.predictNext` (bigrams/trigrams) + local LLM → `kv.expectedNextChar` for the dynamic hitbox.
 - **Autocorrect** → off by default (`autoCorrect=false`); when enabled, `tryAutoCorrect` only takes `centerKind == TYPO_FIX`, leaves personal words/names alone; `onDelete` → `tryUndoFix` restores the original word.
-- **Local LLM** → `Prefs.providerUrls[3]` = SmolLM-135M `.task`; default provider is 3, the model is auto-downloaded into `filesDir/models` over Wi-Fi (`LocalLlm.isWifi`).
+- **Local LLM** → `Prefs.localModel` (`local://<file>`); default provider is 3. The file is chosen manually from storage (any format) and copied to `filesDir/models`; nothing is downloaded automatically.
 - **Self-learning** → `commitLearn`/`learnWithContext` → `Dict.learn` + `SuggestionEngine.learnCommit` (word, bigram, trigram) → `Channel` queue → SQLite on `Dispatchers.IO`.
 - **Swipe** → finger moves further than `swipeThreshold` dp → `startSwipe` (if the letter was already typed on touch, `onRetract` erases it and restores the state from `Snap`) → on release `onSwipe(xs, ys, n)` → `SwipeDecoder.decode` → word + space, alternatives in the suggestion strip.
 - **Erase all** → hold Backspace ≥ `longPressMs` → bubble above the key → drag onto the bubble → `onClearAll` (text kept in `clearedText`, "↩ Bring text back").
@@ -202,8 +206,8 @@ The code hasn't been run on a phone yet: visual parameters (tile sizes, wave ani
 
 ## 🔒 Privacy
 
-- The keyboard sends typed text nowhere, except when you **yourself** tap "Fix"/prediction and a cloud AI provider is selected in settings (then the request goes to OpenRouter / an OpenAI-compatible service / Gemini).
-- By default a local SmolLM model is used, downloaded once from Hugging Face over Wi-Fi.
+- The keyboard sends typed text nowhere, except when you **yourself** tap "Fix"/prediction and a cloud AI provider is selected in settings. The local provider never downloads anything and works only with the file you chose (then the request goes to OpenRouter / an OpenAI-compatible service / Gemini).
+- By default a local model file is used: you pick it yourself from the phone and it stays in private app storage — nothing is downloaded from the network.
 - The input log is stored only on the device and only if enabled manually.
 - The only permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `RECORD_AUDIO` (voice input only).
 

@@ -102,7 +102,7 @@ class SettingsActivity : Activity() {
     private lateinit var fabView: FabView
 
     /** Текущая палитра стиля (Minimal / Liquid Glass / Frosted Glass). */
-    private val pal: UiPalette get() = GlassUi.palette(UiStyle.from(prefs.uiStyle))
+    private val pal: UiPalette get() = GlassUi.palette(UiStyle.from(prefs.uiStyle), prefs.uiAccent)
     private val BG: Int get() = pal.bgBottom
     private val WELCOME_BG: Int get() = pal.bgBottom
     private val CARD: Int get() = pal.cardAvg
@@ -1089,6 +1089,58 @@ class SettingsActivity : Activity() {
             setLineSpacing(dpf(2.5f), 1f)
         }, vlp(dp(4f)))
 
+        // основной цвет приложения — любой
+        content.addView(labelView("ОСНОВНОЙ ЦВЕТ"))
+        val accentCard = card()
+        val swatchFlow = flow()
+        val defAccent = when (UiStyle.from(prefs.uiStyle)) {
+            UiStyle.MINIMAL -> 0xFFFF4D6D.toInt()
+            UiStyle.LIQUID -> 0xFFA5B4FF.toInt()
+            UiStyle.FROSTED -> 0xFF4F5BD5.toInt()
+        }
+        val curAccent = if (prefs.uiAccent == 0) defAccent else prefs.uiAccent
+        val swatches = listOf(
+            0xFFFF4D6D, 0xFFFF7A45, 0xFFF59E0B, 0xFFFACC15, 0xFF34D399,
+            0xFF14B8A6, 0xFF22D3EE, 0xFF3B82F6, 0xFF5B6CFF, 0xFF8B5CF6,
+            0xFFEC4899, 0xFFA3A3AD
+        )
+        for (raw in swatches) {
+            val col = raw.toInt() or 0xFF000000.toInt()
+            val sw = View(this)
+            sw.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(col)
+                if (col == curAccent) setStroke(dp(2.5f), pal.text)
+            }
+            sw.setOnClickListener {
+                prefs.uiAccent = col
+                refreshChrome()
+                toast("Основной цвет применён")
+                showPage("themes")
+            }
+            pressable(sw, 0.88f)
+            swatchFlow.addView(sw, LinearLayout.LayoutParams(dp(38f), dp(38f)).apply {
+                rightMargin = dp(10f)
+                bottomMargin = dp(8f)
+            })
+        }
+        val accentChips = flow()
+        accentChips.addView(chip("Свой цвет…", false) {
+            pickColor(
+                if (prefs.uiAccent == 0) pal.accent else prefs.uiAccent,
+                { col -> prefs.uiAccent = col; refreshChrome() },
+                { showPage("themes") }
+            )
+        })
+        accentChips.addView(chip("Сбросить", false) {
+            prefs.uiAccent = 0
+            refreshChrome()
+            showPage("themes")
+        })
+        accentCard.addView(swatchFlow, vlp(dp(6f), dp(12f)))
+        accentCard.addView(accentChips, vlp(dp(6f), dp(4f)))
+        addCard(accentCard, dp(8f))
+
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun pillBtn(icon: String, text: String, onClick: () -> Unit): View {
             val b = LinearLayout(this).apply {
@@ -1118,7 +1170,12 @@ class SettingsActivity : Activity() {
         if (mine.isNotEmpty()) themeSection("МОИ ТЕМЫ", mine, user = true)
 
         content.addView(labelView("ТЕМЫ КЛАВИАТУРЫ"), vlp(0, dp(6f)))
-        themeSection("", presetThemes("Minimal", "Liquid Glass", "Frosted Glass", "Янтарь", "Закат", "Океан", "Градиент", "Неон", "Пилюли", "Заливка тёмная", "Liquid Glass светлый"))
+        themeSection("", presetThemes(
+            "Minimal", "Liquid Glass", "Frosted Glass", "Ocean Glass", "Sunset Glass",
+            "Янтарь", "Закат", "Океан", "Градиент", "Неон", "Пилюли", "Заливка тёмная", "Liquid Glass светлый"
+        ))
+        themeSection("ТЁМНЫЕ", presetThemes("Graphite", "Midnight Blue", "Nord", "Dracula", "Coffee", "Cyberpunk", "AMOLED Red", "Neon Green"))
+        themeSection("СВЕТЛЫЕ", presetThemes("Sakura", "Mint", "Solarized Light", "Lavender", "Paper"))
         themeSection("СО СНЕГОМ", presetThemes("Зимняя ночь (снег)"))
         themeSection("ЗИМНИЕ", ArrayList())
         themeSection("ПОД ЦВЕТ ОБОЕВ", ArrayList())
@@ -1247,32 +1304,102 @@ class SettingsActivity : Activity() {
 
     private fun lookPage() {
         bigTitle("Внешний вид")
-        content.addView(labelView("ВЕРТИКАЛЬНАЯ ОРИЕНТАЦИЯ"))
+
+        content.addView(labelView("СТИЛЬ"))
+        content.addView(styleSwitcherRow(), vlp(dp(2f)))
+        content.addView(tv(UiStyle.from(prefs.uiStyle).desc, 13f, DIM).apply {
+            setPadding(dp(8f), dp(10f), dp(8f), dp(0))
+            setLineSpacing(dpf(2.5f), 1f)
+        }, vlp(dp(2f)))
+
+        content.addView(labelView("ПРЕВЬЮ КЛАВИАТУРЫ"))
+        val preview = KeyboardPreviewView(this, cur, prefs, pal)
+        content.addView(preview, vlp(dp(8f)))
+        val repaint: () -> Unit = { preview.invalidate() }
+
+        content.addView(labelView("РАЗМЕР"))
         addCard(cardOf(
-            sliderRow("heightV"),
-            bToggle("sysInsets"),
-            bToggle("floatMode")
-        ), dp(16f))
-        content.addView(labelView("ГОРИЗОНТАЛЬНАЯ ОРИЕНТАЦИЯ"))
+            inlineSliderRow("heightV", repaint),
+            inlineSliderRow("heightH", repaint),
+            inlineSliderRow("fontPct", repaint)
+        ), dp(8f))
+
+        content.addView(labelView("ОКНО КЛАВИАТУРЫ"))
         addCard(cardOf(
-            sliderRow("heightH"),
-            bToggle("sysInsets"),
-            bToggle("floatMode")
-        ), dp(16f))
-        addCard(cardOf(
-            sliderRow("fontPct"),
+            bToggle("sysInsets", "Системные отступы", "Учитывать навигационную панель Android снизу"),
+            bToggle("floatMode", "Плавающий режим", "Клавиатура парит по центру экрана с закруглёнными краями"),
             toggleRow("Режим одной руки", "Расположить клавиши ближе к краю экрана для удобного набора одной рукой", prefs.choice("oneHand") != 0) { on ->
                 prefs.putChoice("oneHand", if (on) 1 else 0)
+                toast(if (on) "Режим одной руки включён" else "Режим одной руки выключен")
             }
-        ), dp(16f))
-        content.addView(labelView("ЭФФЕКТЫ"))
+        ), dp(8f))
+
+        content.addView(labelView("СТЕКЛО"))
+        val liquidOn = UiStyle.from(prefs.uiStyle) == UiStyle.LIQUID
         addCard(cardOf(
-            toggleRow("Liquid Glass (опционально)", "Стеклянные клавиши: блик, светлый обод и размытие фона. Можно включать и выключать в любой теме", cur.bool("glass")) { on ->
-                cur.put("glass", on)
-                saveTheme()
-                toast(if (on) "Liquid Glass включён" else "Liquid Glass выключен")
+            toggleRow(
+                "Liquid Glass на всей клавиатуре",
+                "Включает тёмное жидкое стекло целиком: светящиеся сферы, блики, ободы, размытие и объёмные клавиши. Выключение возвращает Minimal",
+                liquidOn
+            ) { on ->
+                val style = if (on) UiStyle.LIQUID else UiStyle.MINIMAL
+                prefs.uiStyle = style.ordinal
+                val preset = Presets.list.firstOrNull { it.first == style.preset }
+                if (preset != null) {
+                    cur = preset.second.copy()
+                    saveTheme()
+                }
+                refreshChrome()
+                toast(if (on) "Liquid Glass включён" else "Включён Minimal")
+                showPage("look")
             }
-        ))
+        ), dp(8f))
+        content.addView(tv("Frosted Glass, готовые темы и свой основной цвет — в разделе «Темы».", 12.5f, FAINT).apply {
+            setPadding(dp(8f), dp(2f), dp(8f), dp(8f))
+            setLineSpacing(dpf(2f), 1f)
+        }, vlp())
+    }
+
+    /** Ползунок прямо в карточке (без диалога) — значение применяется сразу. */
+    private fun inlineSliderRow(id: String, onChanged: (() -> Unit)? = null): View {
+        val p = Schema.byId.getValue(id)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(14f), 0, dp(10f))
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(tv(p.label, 18f), LinearLayout.LayoutParams(0, WRAP, 1f))
+        val value = tv(fmtNum(p, prefs.num(id)), 14f, ACC, bold = true)
+        head.addView(value)
+        col.addView(head)
+        if (p.desc.isNotEmpty()) {
+            col.addView(tv(p.desc, 13f, DIM).apply {
+                setPadding(0, dp(3f), 0, 0)
+                setLineSpacing(dpf(1.5f), 1f)
+            })
+        }
+        val steps = ((p.max - p.min) / p.step).roundToInt().coerceAtLeast(1)
+        val sb = SeekBar(this)
+        sb.max = steps
+        sb.progress = ((prefs.num(id) - p.min) / p.step).roundToInt().coerceIn(0, steps)
+        sb.progressTintList = ColorStateList.valueOf(pal.accent)
+        sb.thumbTintList = ColorStateList.valueOf(pal.accent)
+        sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, pr: Int, user: Boolean) {
+                if (!user) return
+                val v = p.min + pr * p.step
+                value.text = fmtNum(p, v)
+                prefs.putNum(id, v)
+                onChanged?.invoke()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        col.addView(sb, vlp(dp(2f)))
+        return col
     }
 
     // ------------------------------------------------------------------ клавиши
@@ -1389,8 +1516,7 @@ class SettingsActivity : Activity() {
         bigTitle("Персонализация")
         addCard(cardOf(
             bToggle("selfLearn", "Запоминание ввода (персонализация)"),
-            bToggle("profanity"),
-            bToggle("telemetry")
+            bToggle("profanity")
         ), dp(12f))
         addCard(cardOf(
             tapRow("Редактировать черный список") { editBlacklist() },
@@ -1958,13 +2084,14 @@ class SettingsActivity : Activity() {
         SEntry("Дополнительные возможности", "Верхняя панель", "topbar"),
         SEntry("Запоминание ввода", "Персонализация", "personal"),
         SEntry("Блокировка нецензурных слов", "Персонализация", "personal"),
-        SEntry("Делать ZKeys Клавиатуру лучше", "Персонализация", "personal"),
         SEntry("Черный список", "Персонализация", "personal"),
         SEntry("Системный словарь", "Персонализация", "personal"),
         SEntry("Очистить персональный словарь", "Персонализация", "personal"),
         SEntry("Журнал ввода", "Записывает всё, что вы печатаете и стираете", "log"),
         SEntry("Хранить записи журнала", "1 час, 24 часа, 7 дней, 30 дней, всегда", "log"),
-        SEntry("Liquid Glass", "Стеклянные клавиши (опционально)", "look"),
+        SEntry("Liquid Glass", "Стиль интерфейса и клавиатуры", "look"),
+        SEntry("Основной цвет", "Цвет акцента приложения", "themes"),
+        SEntry("Файл локальной модели", "Локальная LLM без интернета", "ai"),
         SEntry("Пробное поле", "Проверка клавиатуры", "home")
     )
 
@@ -1999,6 +2126,11 @@ class SettingsActivity : Activity() {
     // ------------------------------------------------------------------ ИИ (как было)
 
     private fun aiSection() {
+        // миграция старой ссылки Hugging Face: если файл уже лежит локально — просто привязываем его
+        if (prefs.aiProvider == 3 && prefs.aiUrl.startsWith("http")) {
+            val nm = LocalLlm.fileName(prefs.aiUrl)
+            prefs.aiUrl = if (LocalLlm.isReady("local://$nm")) "local://$nm" else ""
+        }
         bigTitle("ИИ-редактор")
         content.addView(labelView("ПРОВАЙДЕР"))
         val c = card()
@@ -2006,35 +2138,39 @@ class SettingsActivity : Activity() {
         for ((i, n) in Prefs.providerNames.withIndex()) {
             fl.addView(chip(n, prefs.aiProvider == i) {
                 prefs.aiProvider = i
-                prefs.aiUrl = Prefs.providerUrls[i]
+                if (i != 3) prefs.aiUrl = Prefs.providerUrls[i]
                 prefs.aiModel = Prefs.providerModels[i]
                 showPage("ai")
             })
         }
         c.addView(fl, vlp(dp(8f), dp(8f)))
         if (prefs.aiProvider == 3) {
-            c.addView(label("Вариант 1: выберите файл модели (.task / .bin) с телефона. Токен и интернет не нужны."), vlp())
-            c.addView(chip("Выбрать файл модели", false) { pickFile(4, "*/*") }, vlp(dp(4f)))
-            c.addView(label("Вариант 2: ссылка на модель Hugging Face (нужен интернет)"), vlp())
-            c.addView(field("https://huggingface.co/…/resolve/main/model.task", prefs.aiUrl, false) { prefs.aiUrl = it.trim() }, vlp(dp(4f)))
-            c.addView(label("Токен Hugging Face (необязательно; нужен только для закрытых моделей вроде Gemma при скачивании по ссылке)"), vlp())
-            c.addView(field("hf_…", prefs.aiKey, false, password = true) { prefs.aiKey = it.trim() }, vlp(dp(4f)))
-            val st = label(if (LocalLlm.isReady(prefs.aiUrl)) "Модель готова ✓" else "Модель не выбрана или не скачана")
+            c.addView(label("Локальная модель работает только с файлом на телефоне: никаких ссылок, токенов и загрузок из интернета."), vlp())
+            val fileLabel = when {
+                prefs.aiUrl.startsWith("local://") -> "Выбран файл: " + prefs.aiUrl.removePrefix("local://")
+                else -> "Файл модели ещё не выбран"
+            }
+            c.addView(label(fileLabel), vlp())
+            val st = label(if (LocalLlm.isReady(prefs.aiUrl)) "Файл на месте ✓" else "Файл не выбран")
             c.addView(st, vlp())
             val row = flow()
-            row.addView(chip("Скачать", false) {
-                if (LocalLlm.downloading) { toast("Уже скачивается"); return@chip }
-                LocalLlm.download(prefs.aiUrl, prefs.aiKey) { pct, err ->
-                    if (err != null) { st.text = "Ошибка: $err" }
-                    else if (pct >= 100) { st.text = "Модель скачана ✓" }
-                    else st.text = "Скачивание: $pct%"
+            row.addView(chip("Выбрать файл", false) { pickFile(4, "*/*") })
+            row.addView(chip("Страница на GitHub", false) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Prefs.MODEL_PAGE_URL)))
+                } catch (e: Throwable) {
+                    toast("Не удалось открыть ссылку")
                 }
             })
-            row.addView(chip("Удалить модель", false) {
+            row.addView(chip("Убрать файл", false) {
                 LocalLlm.delete(prefs.aiUrl)
-                st.text = "Модель не скачана"
+                prefs.aiUrl = ""
+                st.text = "Файл не выбран"
+                showPage("ai")
             })
             c.addView(row, vlp(dp(8f)))
+            c.addView(caption("Подойдёт любой файл модели (например .task, .bin, .litertlm — без строгой проверки формата). Модели для MediaPipe можно взять на странице релизов ZKeys на GitHub. Файл копируется в память приложения и никуда не отправляется."), vlp(dp(4f)))
+            c.addView(View(this), vlp(dp(4f)))
         } else {
             c.addView(label("Base URL"), vlp())
             c.addView(field("https://…", prefs.aiUrl, false) { prefs.aiUrl = it.trim() }, vlp(dp(4f)))
@@ -2191,7 +2327,7 @@ class SettingsActivity : Activity() {
         c.addView(r, vlp())
     }
 
-    private fun pickColor(initial: Int, onLive: (Int) -> Unit) {
+    private fun pickColor(initial: Int, onLive: (Int) -> Unit, onDone: (() -> Unit)? = null) {
         val hsv = FloatArray(3)
         Color.colorToHSV(initial, hsv)
         var alpha = Color.alpha(initial)
@@ -2250,8 +2386,11 @@ class SettingsActivity : Activity() {
         box.addView(hex)
         AlertDialog.Builder(this)
             .setView(box)
-            .setPositiveButton("Готово", null)
-            .setNegativeButton("Отмена") { _, _ -> onLive(initial) }
+            .setPositiveButton("Готово") { _, _ -> onDone?.invoke() }
+            .setNegativeButton("Отмена") { _, _ ->
+                onLive(initial)
+                onDone?.invoke()
+            }
             .showGlass()
     }
 
@@ -2302,9 +2441,8 @@ class SettingsActivity : Activity() {
                 if (c.moveToFirst()) name = c.getString(0) ?: name
             }
         } catch (e: Throwable) {}
-        name = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        if (!name.endsWith(".task") && !name.endsWith(".bin") && !name.endsWith(".litertlm")) name += ".task"
-        toast("Копирую модель…")
+        name = name.replace(Regex("[^A-Za-z0-9._\-]"), "_").ifBlank { "model.bin" }
+        toast("Копирую файл модели…")
         Thread {
             val err = try {
                 val dir = File(filesDir, "models").apply { mkdirs() }
@@ -2312,7 +2450,6 @@ class SettingsActivity : Activity() {
                 contentResolver.openInputStream(uri)?.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
                     ?: throw RuntimeException("Не удалось открыть файл")
                 if (f.length() == 0L) { f.delete(); throw RuntimeException("Файл пустой") }
-                if (!LocalLlm.isZip(f)) { f.delete(); throw RuntimeException("Это не файл модели .task (он не архив). Скачайте модель заново и выберите её") }
                 null
             } catch (e: Throwable) {
                 e.message ?: e.javaClass.simpleName
@@ -2321,7 +2458,7 @@ class SettingsActivity : Activity() {
                 if (err != null) toast("Ошибка: $err")
                 else {
                     prefs.aiUrl = "local://$name"
-                    toast("Модель загружена: $name")
+                    toast("Файл модели выбран: $name")
                     showPage("ai")
                 }
             }
@@ -3019,4 +3156,166 @@ class SettingsActivity : Activity() {
             p.style = Paint.Style.FILL
         }
     }
+    /** Живое превью клавиатуры на экране «Внешний вид»: реагирует на размер, стиль и стекло. */
+    private class KeyboardPreviewView(ctx: Context, val theme: Theme, val prefs: Prefs, val pal: UiPalette) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        private val clip = Path()
+        private val d = ctx.resources.displayMetrics.density
+
+        override fun onMeasure(w: Int, h: Int) {
+            setMeasuredDimension(MeasureSpec.getSize(w), (212 * d).toInt())
+        }
+
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val float = prefs.bool("floatMode")
+            val margin = if (float) w * 0.06f else 0f
+            val top = if (float) 6 * d else 0f
+            val bottom = h - (if (float) 10 * d else 0f)
+            val rad = if (float) 24 * d else 16 * d
+            val bg = RectF(margin, top, w - margin, bottom)
+
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, top, 0f, bottom, theme.color("bgStart"), theme.color("bgEnd"), Shader.TileMode.CLAMP)
+            c.drawRoundRect(bg, rad, rad, p)
+            p.shader = null
+
+            clip.reset()
+            clip.addRoundRect(bg, rad, rad, Path.Direction.CW)
+            c.save()
+            c.clipPath(clip)
+            if (pal.style != UiStyle.MINIMAL) {
+                p.shader = RadialGradient(
+                    w * 0.86f, top + (bottom - top) * 0.12f, w * 0.66f,
+                    intArrayOf(GlassUi.alpha(pal.orbA, 0.42f), GlassUi.alpha(pal.orbA, 0f)),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawCircle(w * 0.86f, top + (bottom - top) * 0.12f, w * 0.66f, p)
+                p.shader = RadialGradient(
+                    w * 0.12f, bottom, w * 0.6f,
+                    intArrayOf(GlassUi.alpha(pal.orbB, 0.34f), GlassUi.alpha(pal.orbB, 0f)),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawCircle(w * 0.12f, bottom, w * 0.6f, p)
+                p.shader = null
+            }
+
+            val pad = 9 * d
+            var y = top + 8 * d
+            val hFactor = (prefs.num("heightV") / 100f).coerceIn(0.72f, 1.25f)
+            val fFactor = (prefs.num("fontPct") / 100f).coerceIn(0.75f, 1.25f)
+            val glass = theme.bool("glass")
+
+            // панель подсказок
+            if (prefs.bool("strip")) {
+                val stripH = 20 * d
+                r.set(bg.left + pad, y, bg.right - pad, y + stripH)
+                p.color = GlassUi.alpha(pal.text, if (pal.isLight) 0.10f else 0.08f)
+                c.drawRoundRect(r, stripH / 2f, stripH / 2f, p)
+                val words = listOf("привет", "как дела", "ок")
+                var x = r.left + 10 * d
+                p.textAlign = Paint.Align.LEFT
+                p.textSize = 10.5f * d * fFactor
+                p.typeface = Typeface.DEFAULT_BOLD
+                val fm = p.fontMetrics
+                for ((i, wd) in words.withIndex()) {
+                    p.color = if (i == 1) pal.accent else pal.dim
+                    c.drawText(wd, x, r.centerY() - (fm.ascent + fm.descent) / 2f, p)
+                    x += p.measureText(wd) + 16 * d
+                }
+                p.typeface = Typeface.DEFAULT
+                y += stripH + 6 * d
+            }
+
+            val keyFill = theme.color("keyBg")
+            val keyTextCol = theme.color("keyText")
+            val spFill = theme.color("specialBg")
+            val actFill = theme.color("actionBg")
+            val actText = theme.color("actionText")
+            val borderC = theme.color("border")
+
+            fun key(x: Float, topY: Float, kw: Float, khh: Float, fill0: Int, text: String?, txtCol: Int = keyTextCol) {
+                val rr = minOf(theme.num("radius") * d, khh / 2f)
+                val fillCol = if (Color.alpha(fill0) < 12) GlassUi.alpha(pal.text, 0.10f) else fill0
+                r.set(x, topY, x + kw, topY + khh)
+                p.style = Paint.Style.FILL
+                p.color = fillCol
+                c.drawRoundRect(r, rr, rr, p)
+                if (glass) {
+                    p.shader = LinearGradient(
+                        0f, topY, 0f, topY + khh,
+                        intArrayOf(GlassUi.alpha(Color.WHITE, 0.28f), GlassUi.alpha(Color.WHITE, 0f)),
+                        floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+                    )
+                    c.drawRoundRect(r, rr, rr, p)
+                    p.shader = null
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = 1f * d
+                    p.color = GlassUi.alpha(Color.WHITE, 0.38f)
+                    c.drawRoundRect(r, rr, rr, p)
+                    p.style = Paint.Style.FILL
+                }
+                if (Color.alpha(borderC) > 20) {
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = 1f * d
+                    p.color = borderC
+                    c.drawRoundRect(r, rr, rr, p)
+                    p.style = Paint.Style.FILL
+                }
+                if (text != null) {
+                    p.color = txtCol
+                    p.textAlign = Paint.Align.CENTER
+                    p.textSize = 14f * d * fFactor
+                    p.typeface = Typeface.DEFAULT_BOLD
+                    val fm = p.fontMetrics
+                    c.drawText(text, x + kw / 2f, topY + khh / 2f - (fm.ascent + fm.descent) / 2f, p)
+                    p.typeface = Typeface.DEFAULT
+                    p.textAlign = Paint.Align.LEFT
+                }
+            }
+
+            val availW = (bg.right - bg.left) - pad * 2
+            val gap = 4 * d
+            val rowH = 30 * d * hFactor
+
+            if (prefs.bool("numberRow")) {
+                val numH = rowH * 0.7f
+                val n = 10
+                val kw = (availW - gap * (n - 1)) / n
+                for (i in 0 until n) {
+                    key(bg.left + pad + i * (kw + gap), y, kw, numH, GlassUi.alpha(pal.text, 0.08f), if (i == 9) "0" else (i + 1).toString(), pal.text)
+                }
+                y += numH + gap
+            }
+
+            val rows = listOf("ЙЦУКЕНГШЩЗ", "ФЫВАПРОЛД", "ЯЧСМИТЬБЮ")
+            for ((ri, rowStr) in rows.withIndex()) {
+                val n = rowStr.length
+                val rowPad = if (ri == 1) 10 * d else 0f
+                val usable = availW - rowPad * 2
+                val kw = (usable - gap * (n - 1)) / n
+                val startX = bg.left + pad + rowPad
+                for (i in 0 until n) {
+                    key(startX + i * (kw + gap), y, kw, rowH, keyFill, rowStr[i].toString(), keyTextCol)
+                }
+                y += rowH + gap
+            }
+
+            val sideW = availW * 0.24f
+            val midW = maxOf(availW - sideW * 2 - gap * 2, 20 * d)
+            key(bg.left + pad, y, sideW, rowH, spFill, null)
+            key(bg.left + pad + sideW + gap, y, midW, rowH, GlassUi.alpha(pal.text, 0.10f), "Пробел", pal.dim)
+            key(bg.right - pad - sideW, y, sideW, rowH, actFill, "➜", actText)
+            c.restore()
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f * d
+            p.color = pal.borderMid
+            c.drawRoundRect(bg, rad, rad, p)
+            p.style = Paint.Style.FILL
+        }
+    }
+
 }

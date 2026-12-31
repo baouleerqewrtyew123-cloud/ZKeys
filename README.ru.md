@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.1-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.1"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.2-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.2"></a>
   <a href="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml"><img src="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%20%E2%86%92%2016-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0 → 16">
-  <img src="https://img.shields.io/badge/VERSION-1.1-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.1">
+  <img src="https://img.shields.io/badge/VERSION-1.2-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.2">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
 </p>
 
@@ -37,7 +37,7 @@
 ## 📥 Как скачать и установить
 
 ### Готовый APK (релиз)
-Скачайте `ZKeys-1.1.apk` со страницы [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest), разрешите установку из неизвестных источников и установите.
+Скачайте `ZKeys-1.2.apk` со страницы [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest), разрешите установку из неизвестных источников и установите.
 
 ### Свежая сборка из GitHub Actions
 1. Откройте вкладку [**Actions**](https://github.com/zzchhczz/ZKeys/actions) → последний успешный запуск **Build & Release APK**.
@@ -90,17 +90,21 @@ build.bat release   :: Windows: release APK в dist\
   - OpenRouter;
   - любой OpenAI-совместимый API;
   - Google Gemini;
-  - **локальная LLM** SmolLM-135M (~159 МБ) через MediaPipe `tasks-genai` — скачивается по Wi-Fi в память приложения и работает офлайн. Это провайдер по умолчанию.
+  - **локальная LLM** через MediaPipe `tasks-genai` — выбирается **любой файл модели** с телефона (без проверок расширения и архива, без скачиваний из сети). Файлы моделей можно взять на странице релизов ZKeys на GitHub; модель работает полностью офлайн.
 - Правка применяется с возможностью отмены.
 
 ### Внешний вид
-- **Три стиля интерфейса** — **Minimal** (глубокие тёмные карточки, малиновый акцент), **Liquid Glass** (тёмное полупрозрачное стекло, светящиеся сферы и тонкие блики) и **Frosted Glass** (светлые молочные панели на пастельном фоне). Переключаются прямо с экрана приветствия, с главной или в разделе **Темы**; каждый стиль подбирает подходящую тему клавиатуры.
+- **Три стиля интерфейса** — **Minimal** (глубокие тёмные карточки, малиновый акцент), **Liquid Glass** (тёмное полупрозрачное стекло, светящиеся сферы и тонкие блики) и **Frosted Glass** (светлые молочные панели на пастельном фоне). Переключаются прямо с экрана приветствия, с главной, в разделах **Темы** и **Внешний вид**; каждый стиль подбирает подходящую тему клавиатуры.
+- **Любой основной цвет** — 12 готовых оттенков или свой цвет в **Темы → Основной цвет**; весь интерфейс (карточки, переключатели, чипы, акценты, плавающая кнопка) перекрашивается сразу.
+- **19 тем клавиатуры** — Minimal, Liquid Glass, Frosted Glass, Ocean Glass, Sunset Glass, Graphite, Midnight Blue, Nord, Dracula, Sakura, Mint, Coffee, Solarized Light, Cyberpunk, Lavender, Paper, Neon Green, AMOLED Red и другие, плюс свои темы.
+- **Рабочий экран «Внешний вид»** — живое превью клавиатуры, ползунки высоты и шрифта прямо в карточке, режим одной руки, плавающий режим клавиатуры, системные отступы и тумблер **Liquid Glass**, который включает тёмное жидкое стекло на всей клавиатуре; все настройки реально применяются.
 - **Приветственный экран при первом запуске** — рассказывает, что умеет ZKeys, предлагает выбрать стиль, быстро настроить подсказки / свайп-ввод / ряд цифр и по шагам включает клавиатуру в системе.
 - **Переработанные стеклянные настройки** — фон с градиентом и светящимися сферами, стеклянные карточки с бликом и ободом, оформленные диалоги, переключатели, чипы, превью тем и плавающая кнопка проверки клавиатуры; поиск и пробное поле на месте.
 - **Новая адаптивная иконка приложения** — стеклянная клавиша с буквой Z и светящимися сферами; все иконки внутри приложения по-прежнему нарисованы кодом.
 - Готовые темы (Minimal, Liquid Glass, Frosted Glass и другие) и своя тема: цвета, скругления, фон-градиент или картинка.
 - Свой шрифт (`.ttf`) и размер букв.
 - Снег и звёзды на клавиатуре (частицы, мерцание, ветер) — включается в настройках.
+- Полностью локально: никаких тумблеров телеметрии, аналитики и облачной синхронизации.
 
 ### Прочее
 - **Журнал ввода** — опциональный локальный кейлоггер для просмотра набранного. **По умолчанию выключен**, включается только вручную в настройках. Хранится в `files/input_log.json`, срок хранения настраивается (час / сутки / неделя / месяц / всегда), есть перемотка назад, копирование и очистка.
@@ -137,7 +141,7 @@ build.bat release   :: Windows: release APK в dist\
 | `Dict.kt` | Личный словарь (подсказки слов + слова пользователя для свайпа, `learnedWords()`) |
 | `InputLog.kt` | Журнал ввода (`Prefs "logOn"`, по умолчанию выключен): пишет набранное (`'i'`) и стёртое (`'d'`) в `filesDir/input_log.json`, склейка в 2 с, срок хранения `logKeep`, `removeAt`/`rewindLast`/`clear`/`fullText` |
 | `AiClient.kt` | HTTP-клиент ИИ (OpenRouter / OpenAI-совместимый / Gemini) |
-| `LocalLlm.kt` | Локальная LLM (MediaPipe `tasks-genai`) + скачивание модели `.task` с Hugging Face в `filesDir/models`; провайдер ИИ №3 «Локально» |
+| `LocalLlm.kt` | Локальная LLM (MediaPipe `tasks-genai`): любой файл модели копируется в `filesDir/models`, без скачивания из сети и без строгой проверки формата; провайдер ИИ №3 «Локально» |
 | `Icons.kt` | Все иконки нарисованы кодом: `Icons.draw(canvas, "имя", cx, cy, size, paint)` |
 | `spatial/SpatialKeyCorrection.kt` | `KeyboardModel` (центры клавиш, соседство, стоимость замены), `SpatialKeyCorrection.resolve` (взвешенное расстояние + динамический хитбокс `expectedNextChar`), `neighborLetters` |
 | `engine/Models.kt` | `Candidate`, `SuggestionResult` (center/left/right), `CandidateKind` |
@@ -164,7 +168,7 @@ build.bat release   :: Windows: release APK в dist\
 - **Соседние буквы** → `KeyboardView.neighborLetters(x,y)` → `lastTouchAlts` → `SuggestionEngine.suggest` (варианты последней буквы с весами).
 - **Следующее слово** → после пробела `requestNextWordPrediction` → `SuggestionEngine.predictNext` (биграммы/триграммы) + локальная LLM → `kv.expectedNextChar` для динамического хитбокса.
 - **Автозамена** → по умолчанию выключена (`autoCorrect=false`); при включении `tryAutoCorrect` берёт только `centerKind == TYPO_FIX`, не трогает личные слова/имена; `onDelete` → `tryUndoFix` возвращает исходное слово.
-- **Локальная LLM** → `Prefs.providerUrls[3]` = SmolLM-135M `.task`; провайдер по умолчанию 3, модель автоматически качается в `filesDir/models` по Wi-Fi (`LocalLlm.isWifi`).
+- **Локальная LLM** → `Prefs.localModel` (`local://<файл>`); провайдер по умолчанию 3. Файл выбирается вручную из памяти (любой формат) и копируется в `filesDir/models`; ничего не скачивается автоматически.
 - **Самообучение** → `commitLearn`/`learnWithContext` → `Dict.learn` + `SuggestionEngine.learnCommit` (слово, биграмма, триграмма) → очередь `Channel` → SQLite на `Dispatchers.IO`.
 - **Свайп** → палец сдвинулся дальше `swipeThreshold` dp → `startSwipe` (если буква уже напечаталась по касанию — `onRetract` стирает её и возвращает состояние из `Snap`) → при отпускании `onSwipe(xs, ys, n)` → `SwipeDecoder.decode` → слово + пробел, альтернативы в строке подсказок.
 - **Стереть всё** → удержание Backspace ≥ `longPressMs` → пузырь над клавишей → палец на пузырь → `onClearAll` (текст в `clearedText`, «↩ Вернуть текст»).
@@ -202,7 +206,7 @@ build.bat release   :: Windows: release APK в dist\
 ## 🔒 Приватность
 
 - Клавиатура не отправляет набранный текст никуда, кроме случаев, когда вы **сами** нажали «Исправить»/предсказание и в настройках выбран облачный ИИ-провайдер (тогда запрос уходит в OpenRouter / OpenAI-совместимый сервис / Gemini).
-- По умолчанию используется локальная модель SmolLM, которая скачивается один раз с Hugging Face по Wi-Fi.
+- По умолчанию используется локальная модель: файл вы выбираете сами с телефона, он хранится в приватной памяти приложения — из сети ничего не скачивается.
 - Журнал ввода хранится только на устройстве и только если включён вручную.
 - Единственные разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `RECORD_AUDIO` (только для голосового ввода).
 

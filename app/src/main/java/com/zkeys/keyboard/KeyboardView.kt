@@ -1,5 +1,6 @@
 package com.zkeys.keyboard
 
+import android.content.res.Configuration
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -174,6 +175,8 @@ class KeyboardView(ctx: Context) : View(ctx) {
     private var pressScale = 1f
     private var numScale = 0.85f
     private var glass = false
+    private var heightScale = 1f
+    private var fontScale = 1f
 
     // кэш цветов
     private var cKeyBg = 0
@@ -244,7 +247,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
 
     private fun applyTheme() {
         val t = theme
-        kh = dp(t.num("keyH"))
+        kh = dp(t.num("keyH")) * heightScale
         gapX = dp(t.num("keyGap"))
         gapY = dp(t.num("rowGap"))
         side = dp(t.num("padSide"))
@@ -275,10 +278,10 @@ class KeyboardView(ctx: Context) : View(ctx) {
         specP.typeface = tf
         hintP.typeface = tf
         bigP.typeface = tf
-        textP.textSize = t.num("textSize") * sdens
-        specP.textSize = t.num("specialSize") * sdens
-        hintP.textSize = t.num("hintSize") * sdens
-        bigP.textSize = t.num("textSize") * 1.7f * sdens
+        textP.textSize = t.num("textSize") * fontScale * sdens
+        specP.textSize = t.num("specialSize") * fontScale * sdens
+        hintP.textSize = t.num("hintSize") * fontScale * sdens
+        bigP.textSize = t.num("textSize") * 1.7f * fontScale * sdens
         hintP.color = t.color("hintText")
         strokeP.strokeWidth = max(borderPx, 0.5f)
         rimP.strokeWidth = max(dp(0.9f), 1f)
@@ -310,8 +313,11 @@ class KeyboardView(ctx: Context) : View(ctx) {
         showHints = p.bool("hints")
         spatialFix = p.bool("spatialFix")
         dynamicHitbox = p.bool("dynamicHitbox")
-        updateLabels()
-        invalidate()
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val hp = (if (landscape) p.num("heightH") else p.num("heightV")) / 100f
+        heightScale = hp.coerceIn(0.55f, 1.7f)
+        fontScale = (p.num("fontPct") / 100f).coerceIn(0.6f, 1.6f)
+        applyTheme()
     }
 
     private fun rowH(i: Int) = if (i == 0 && hasNumRow) kh * numScale else kh
