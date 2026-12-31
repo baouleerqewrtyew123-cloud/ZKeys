@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.0"></a>
-  <a href="https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.1-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 1.1"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml"><img src="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%20%E2%86%92%2016-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0 → 16">
-  <img src="https://img.shields.io/badge/VERSION-1.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.0">
+  <img src="https://img.shields.io/badge/VERSION-1.1-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 1.1">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
 </p>
 
@@ -37,16 +37,16 @@
 ## 📥 Как скачать и установить
 
 ### Готовый APK (релиз)
-Скачайте `ZKeys-1.0.apk` со страницы [**Releases**](https://github.com/baouleerqewrtyew123-cloud/ZKeys/releases/latest), разрешите установку из неизвестных источников и установите.
+Скачайте `ZKeys-1.1.apk` со страницы [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest), разрешите установку из неизвестных источников и установите.
 
 ### Свежая сборка из GitHub Actions
-1. Откройте вкладку [**Actions**](https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions) → последний успешный запуск **Build APK**.
+1. Откройте вкладку [**Actions**](https://github.com/zzchhczz/ZKeys/actions) → последний успешный запуск **Build & Release APK**.
 2. Скачайте артефакт **`ZKeys-apk`** и распакуйте — внутри `app-release.apk`.
 3. Установите APK.
 4. Включите клавиатуру: **Настройки → Система → Языки и ввод → Экранная клавиатура → Управление клавиатурами → ZKeys**, затем выберите её как текущую.
 
 > Release-APK подписывается debug-ключом, чтобы его можно было поставить сразу, без настройки подписи. Для публикации в магазинах нужен собственный release-ключ.
-> В APK внутри 4 ABI (arm64-v8a, armeabi-v7a, x86, x86_64), поэтому он весит ~53 МБ — основную часть занимает локальная LLM-библиотека MediaPipe.
+> Workflow собирает debug- и release-APK, прикладывает оба к артефакту запуска и публикует GitHub Release при пуше тега `v*`. В APK внутри 4 ABI (arm64-v8a, armeabi-v7a, x86, x86_64), поэтому он весит ~53 МБ — основную часть занимает локальная LLM-библиотека MediaPipe.
 
 ### Сборка из исходников
 Требования: JDK 17 и Android SDK с `platforms;android-36` и `build-tools;36.0.0` (Gradle 8.14.3 скачает wrapper сам при первой сборке — нужен интернет).
@@ -94,11 +94,13 @@ build.bat release   :: Windows: release APK в dist\
 - Правка применяется с возможностью отмены.
 
 ### Внешний вид
-- Готовые темы и собственная тема: цвета, скругления, фон-градиент или картинка.
+- **Три стиля интерфейса** — **Minimal** (глубокие тёмные карточки, малиновый акцент), **Liquid Glass** (тёмное полупрозрачное стекло, светящиеся сферы и тонкие блики) и **Frosted Glass** (светлые молочные панели на пастельном фоне). Переключаются прямо с экрана приветствия, с главной или в разделе **Темы**; каждый стиль подбирает подходящую тему клавиатуры.
+- **Приветственный экран при первом запуске** — рассказывает, что умеет ZKeys, предлагает выбрать стиль, быстро настроить подсказки / свайп-ввод / ряд цифр и по шагам включает клавиатуру в системе.
+- **Переработанные стеклянные настройки** — фон с градиентом и светящимися сферами, стеклянные карточки с бликом и ободом, оформленные диалоги, переключатели, чипы, превью тем и плавающая кнопка проверки клавиатуры; поиск и пробное поле на месте.
+- **Новая адаптивная иконка приложения** — стеклянная клавиша с буквой Z и светящимися сферами; все иконки внутри приложения по-прежнему нарисованы кодом.
+- Готовые темы (Minimal, Liquid Glass, Frosted Glass и другие) и своя тема: цвета, скругления, фон-градиент или картинка.
 - Свой шрифт (`.ttf`) и размер букв.
 - Снег и звёзды на клавиатуре (частицы, мерцание, ветер) — включается в настройках.
-- Тёмный экран настроек с поиском, каруселью возможностей, онбордингом и пробным полем для проверки ввода.
-- Все иконки нарисованы кодом, приложение не тащит лишних ресурсов.
 
 ### Прочее
 - **Журнал ввода** — опциональный локальный кейлоггер для просмотра набранного. **По умолчанию выключен**, включается только вручную в настройках. Хранится в `files/input_log.json`, срок хранения настраивается (час / сутки / неделя / месяц / всегда), есть перемотка назад, копирование и очистка.
@@ -127,10 +129,11 @@ build.bat release   :: Windows: release APK в dist\
 | `Panels.kt` | `FlowLayout`, пилюли (`Pill`/`Section`/`Panels.build`), меню-плитки `Panels.menu` (как «лаунчер») |
 | `Bars.kt` | `ToolbarView` (ряд навигации по тексту), `StripView` (подсказки слов, пилюля ИИ, меню, эмодзи) |
 | `Layouts.kt` | Раскладки как текст (строка = ряд), `Key`, типы клавиш `T_*`, парсер, страницы символов |
-| `Theme.kt` | `Theme` (значения по схеме ↔ JSON), `Fonts` (системные + свой `.ttf`), `Presets` (готовые темы), `ThemeBg` (фон-градиент/картинка) |
+| `Theme.kt` | `Theme` (значения по схеме ↔ JSON), `Fonts` (системные + свой `.ttf`), `Presets` (Minimal, Liquid Glass, Frosted Glass и другие), `ThemeBg` (фон-градиент/картинка) |
 | `Schema.kt` | **Единый источник настроек**: `Schema.theme` (хранится в теме) и `Schema.behavior` (хранится отдельно, префикс `b_`). По схеме UI настроек строится сам |
 | `Prefs.kt` | SharedPreferences `zkeys`: поведение, тема (JSON), языки, ИИ, эмодзи-недавние, штампы `bgStamp`/`fontStamp` |
-| `SettingsActivity.kt` | Тёмные настройки в стиле современных клавиатур, свой логотип `LogoView`: главная с каруселью `FeatureCard` и `QuickTile`, экраны Языки, Темы, Внешний вид, Звук и вибрация, Клавиши, Ввод текста, Жесты и голос, Верхняя панель, Персонализация, Помощь, О приложении, ИИ-редактор, Снег, Шрифт, Своя раскладка, онбординг `welcome`, поиск, пробное поле. Переключатели — свой `ToggleView` |
+| `SettingsActivity.kt` | Стеклянные настройки в трёх стилях, свои `LogoView`/`FabView`/`StyleTileView`: главная с переключателем стиля, каруселью `FeatureCard` и `QuickTile`, экраны Языки, Темы, Внешний вид, Звук и вибрация, Клавиши, Ввод текста, Жесты и голос, Верхняя панель, Персонализация, Помощь, О приложении, ИИ-редактор, Снег, Шрифт, Своя раскладка, приветствие `welcome` (что умеет + выбор стиля + быстрая настройка + 3 шага включения клавиатуры), поиск, пробное поле |
+| `GlassUi.kt` | `UiStyle` (`MINIMAL`, `LIQUID`, `FROSTED`), токены `UiPalette`, `GlassBackdropDrawable`, `GlassCardDrawable`, `AccentDrawable` — общий стеклянный стиль настроек, приветствия, диалогов и превью |
 | `Dict.kt` | Личный словарь (подсказки слов + слова пользователя для свайпа, `learnedWords()`) |
 | `InputLog.kt` | Журнал ввода (`Prefs "logOn"`, по умолчанию выключен): пишет набранное (`'i'`) и стёртое (`'d'`) в `filesDir/input_log.json`, склейка в 2 с, срок хранения `logKeep`, `removeAt`/`rewindLast`/`clear`/`fullText` |
 | `AiClient.kt` | HTTP-клиент ИИ (OpenRouter / OpenAI-совместимый / Gemini) |

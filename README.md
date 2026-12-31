@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 1.0"></a>
-  <a href="https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%201.1-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 1.1"></a>
+  <a href="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml"><img src="https://github.com/zzchhczz/ZKeys/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%20%E2%86%92%2016-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0 → 16">
-  <img src="https://img.shields.io/badge/VERSION-1.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 1.0">
+  <img src="https://img.shields.io/badge/VERSION-1.1-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 1.1">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="License GPL-3.0-or-later">
 </p>
 
@@ -37,10 +37,10 @@
 ## 📥 Download and install
 
 ### Ready APK (release)
-Download `ZKeys-1.0.apk` from the [**Releases**](https://github.com/baouleerqewrtyew123-cloud/ZKeys/releases/latest) page, allow installation from unknown sources and install it.
+Download `ZKeys-1.1.apk` from the [**Releases**](https://github.com/zzchhczz/ZKeys/releases/latest) page, allow installation from unknown sources and install it.
 
 ### Fresh build from GitHub Actions
-1. Open the [**Actions**](https://github.com/baouleerqewrtyew123-cloud/ZKeys/actions) tab → the latest successful **Build APK** run.
+1. Open the [**Actions**](https://github.com/zzchhczz/ZKeys/actions) tab → the latest successful **Build & Release APK** run.
 2. Download the **`ZKeys-apk`** artifact and unzip it — `app-release.apk` is inside.
 3. Install the APK.
 4. Enable the keyboard: **Settings → System → Languages & input → On-screen keyboard → Manage on-screen keyboards → ZKeys**, then select it as the current one.
@@ -94,10 +94,13 @@ Manually: `./gradlew assembleDebug` / `./gradlew assembleRelease` (APK lands in 
 - Edits are applied with undo.
 
 ### Appearance
-- Preset themes and a custom theme: colours, corner radii, gradient or image background.
+- Preset themes (Minimal, Liquid Glass, Frosted Glass and more) and a custom theme: colours, corner radii, gradient or image background.
 - Custom font (`.ttf`) and letter size.
 - Snow and stars on the keyboard (particles, twinkle, wind) — toggled in settings.
-- Dark settings screen with search, feature carousel, onboarding and a try-it field for checking input.
+- **Three interface styles** — **Minimal** (deep dark cards, crimson accent), **Liquid Glass** (translucent dark glass, luminous orbs, hairline specular rims) and **Frosted Glass** (light milky frosted panels over a soft pastel backdrop). Switch them right from the welcome screen, the home page or **Themes**; each style also selects a matching keyboard theme.
+- **First-launch welcome screen** — explains what ZKeys can do, lets you pick a style, set up suggestions / swipe typing / the number row and then walks through enabling the keyboard in three steps.
+- **Redesigned glass settings** — gradient backgrounds with glowing orbs, glass cards with top gloss and specular rims, styled dialogs, switches, chips, theme previews and the floating try-it button; search and the try-it field are still there.
+- **New adaptive app icon** — a glass keycap with the Z mark and glowing orbs; all in-app icons are still drawn in code.
 - All icons are drawn in code; the app pulls in no extra resources.
 
 ### Other
@@ -127,10 +130,11 @@ Manually: `./gradlew assembleDebug` / `./gradlew assembleRelease` (APK lands in 
 | `Panels.kt` | `FlowLayout`, pills (`Pill`/`Section`/`Panels.build`), tile menu `Panels.menu` (like a launcher) |
 | `Bars.kt` | `ToolbarView` (text navigation row), `StripView` (word suggestions, AI pill, menu, emoji) |
 | `Layouts.kt` | Layouts as text (one line = one row), `Key`, key types `T_*`, parser, symbol pages |
-| `Theme.kt` | `Theme` (schema values ↔ JSON), `Fonts` (system + custom `.ttf`), `Presets` (ready themes), `ThemeBg` (gradient/image background) |
+| `Theme.kt` | `Theme` (schema values ↔ JSON), `Fonts` (system + custom `.ttf`), `Presets` (Minimal, Liquid Glass, Frosted Glass and more), `ThemeBg` (gradient/image background) |
 | `Schema.kt` | **Single source of settings**: `Schema.theme` (stored inside the theme) and `Schema.behavior` (stored separately, prefix `b_`). The settings UI is generated from the schema itself |
 | `Prefs.kt` | SharedPreferences `zkeys`: behavior, theme (JSON), languages, AI, recent emoji, `bgStamp`/`fontStamp` |
-| `SettingsActivity.kt` | Dark settings in the style of modern keyboards, custom `LogoView`: home with the `FeatureCard` carousel and `QuickTile`, screens Languages, Themes, Appearance, Sound & vibration, Keys, Text input, Gestures & voice, Top bar, Personalization, Help, About, AI editor, Snow, Font, Custom layout, `welcome` onboarding, search, try-it field. Toggles are a custom `ToggleView` |
+| `SettingsActivity.kt` | Glass settings in three styles, custom `LogoView`/`FabView`/`StyleTileView`: home with the style switcher, `FeatureCard` carousel and `QuickTile`, screens Languages, Themes, Appearance, Sound & vibration, Keys, Text input, Gestures & voice, Top bar, Personalization, Help, About, AI editor, Snow, Font, Custom layout, first-launch `welcome` onboarding (feature tour + style picker + quick setup + 3 IME steps), search, try-it field |
+| `GlassUi.kt` | `UiStyle` (`MINIMAL`, `LIQUID`, `FROSTED`), `UiPalette` design tokens, `GlassBackdropDrawable`, `GlassCardDrawable`, `AccentDrawable` — the shared glass look used by settings, welcome, dialogs and previews |
 | `Dict.kt` | Personal dictionary (word suggestions + user words for swipe, `learnedWords()`) |
 | `InputLog.kt` | Input log (`Prefs "logOn"`, off by default): writes typed (`'i'`) and deleted (`'d'`) characters to `filesDir/input_log.json`, 2 s batching, retention `logKeep`, `removeAt`/`rewindLast`/`clear`/`fullText` |
 | `AiClient.kt` | AI HTTP client (OpenRouter / OpenAI-compatible / Gemini) |
