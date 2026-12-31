@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- мягкая тень под клавишей -->
+    <path
+        android:pathData="M35,80 L73,80 A8,8 0 0 1 73,92 L35,92 A8,8 0 0 1 35,80 Z"
+        android:fillColor="#55000000" />
+
+    <!-- стеклянная клавиша -->
+    <path android:pathData="M32,26 L76,26 A15,15 0 0 1 91,41 L91,73 A15,15 0 0 1 76,88 L32,88 A15,15 0 0 1 17,73 L17,41 A15,15 0 0 1 32,26 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="17"
+                android:startY="26"
+                android:endX="91"
+                android:endY="88">
+                <item android:offset="0" android:color="#66B9CAFF" />
+                <item android:offset="0.45" android:color="#3D7DD3FC" />
+                <item android:offset="1" android:color="#3310152A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- верхний блик -->
+    <path
+        android:pathData="M32,27 L76,27 A14,14 0 0 1 90,41 L90,48 C72,42 44,42 18,50 L18,41 A14,14 0 0 1 32,27 Z"
+        android:fillColor="#38FFFFFF" />
+
+    <!-- диагональный блик стекла -->
+    <path
+        android:pathData="M22,88 L48,26 L58,26 L32,88 Z"
+        android:fillColor="#1FFFFFFF" />
+
+    <!-- обод -->
+    <path
+        android:pathData="M32,26 L76,26 A15,15 0 0 1 91,41 L91,73 A15,15 0 0 1 76,88 L32,88 A15,15 0 0 1 17,73 L17,41 A15,15 0 0 1 32,26 Z"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="17"
+                android:startY="26"
+                android:endX="91"
+                android:endY="88">
+                <item android:offset="0" android:color="#F2FFFFFF" />
+                <item android:offset="0.5" android:color="#59FFFFFF" />
+                <item android:offset="1" android:color="#26FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- буква Z -->
+    <path
+        android:pathData="M39,44 L69,44 L69,51 L51,62 L69,62 L69,69 L39,69 L39,62 L57,51 L39,51 Z"
+        android:fillColor="#FFFFFFFF" />
+
+    <!-- нижние «клавиши» -->
+    <path android:pathData="M34,76 L44,76 L44,80 L34,80 Z" android:fillColor="#B3FFFFFF" />
+    <path android:pathData="M49,76 L59,76 L59,80 L49,80 Z" android:fillColor="#B3FFFFFF" />
+    <path android:pathData="M64,76 L74,76 L74,80 L64,80 Z" android:fillColor="#B3FFFFFF" />
+</vector>

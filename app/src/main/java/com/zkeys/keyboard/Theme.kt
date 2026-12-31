@@ -110,7 +110,21 @@ object Presets {
     }
 
     val list: List<Pair<String, Theme>> = listOf(
-        "Минимал (как в видео)" to t(),
+        "Minimal" to t(),
+
+        "Frosted Glass" to t(
+            "bgStart" to 0xE6F3F6FD, "bgEnd" to 0xE6DCE4F4, "bgAngle" to 90f,
+            "keyBg" to 0xCCFFFFFF, "keyBgPressed" to 0xFFFFFFFF,
+            "specialBg" to 0x99FFFFFF, "specialBgPressed" to 0xE6FFFFFF,
+            "actionBg" to 0xFF4F5BD5, "actionBgPressed" to 0xFF6B78E8, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFF0F1320, "specialText" to 0xFF3B4257, "hintText" to 0xFF8792A8,
+            "border" to 0xB3FFFFFF, "borderW" to 1f, "accent" to 0xFF4F5BD5,
+            "glass" to true, "glassBlur" to 60f, "glassGloss" to 55f, "glassRim" to 85f,
+            "radius" to 16f, "shadow" to 1, "shadowColor" to 0x261B2A4A,
+            "pressScale" to 1.07f, "keyGap" to 4f, "rowGap" to 6f, "bgDim" to 15f,
+            "popupBg" to 0xF2FFFFFF, "popupText" to 0xFF0F1320,
+            "pillBg" to 0x99FFFFFF, "pillText" to 0xFF0F1320
+        ),
 
         "Минимал светлая" to t(
             "bgStart" to 0xFFF2F2F5, "bgEnd" to 0xFFF2F2F5,
@@ -181,29 +195,31 @@ object Presets {
         ),
 
         "Liquid Glass" to t(
+            "bgStart" to 0xCC070A16, "bgEnd" to 0xCC04050B, "bgAngle" to 90f,
+            "keyBg" to 0x38FFFFFF, "keyBgPressed" to 0x66FFFFFF,
+            "specialBg" to 0x24FFFFFF, "specialBgPressed" to 0x55FFFFFF,
+            "actionBg" to 0xFF5B6CFF, "actionBgPressed" to 0xFF7B8AFF, "actionText" to 0xFFFFFFFF,
+            "keyText" to 0xFFF8FAFF, "specialText" to 0xFFC6D0E8, "hintText" to 0xFF8D99B8,
+            "border" to 0x66FFFFFF, "borderW" to 1f, "accent" to 0xFFA5B4FF,
+            "glass" to true, "glassBlur" to 60f, "glassGloss" to 55f, "glassRim" to 75f,
+            "radius" to 16f, "shadow" to 1, "shadowColor" to 0x33000000,
+            "pressScale" to 1.08f, "keyGap" to 4f, "rowGap" to 6f, "bgDim" to 35f,
+            "popupBg" to 0xF210152A, "popupText" to 0xFFF8FAFF,
+            "pillBg" to 0x33FFFFFF, "pillText" to 0xFFF8FAFF
+        ),
+
+        "Liquid Glass светлый" to t(
             "bgStart" to 0xB3F4F7FB, "bgEnd" to 0xB3DDE5F0, "bgAngle" to 90f,
             "keyBg" to 0x80FFFFFF, "keyBgPressed" to 0xCCFFFFFF,
             "specialBg" to 0x55FFFFFF, "specialBgPressed" to 0xAAFFFFFF,
-            "actionBg" to 0xFF007AFF, "actionBgPressed" to 0xFF3395FF, "actionText" to 0xFFFFFFFF,
+            "actionBg" to 0xFF4F5BD5, "actionBgPressed" to 0xFF6B78E8, "actionText" to 0xFFFFFFFF,
             "keyText" to 0xFF111111, "specialText" to 0xFF222222, "hintText" to 0xFF6B7280,
-            "border" to 0x99FFFFFF, "borderW" to 0.8f, "accent" to 0xFF007AFF,
+            "border" to 0x99FFFFFF, "borderW" to 0.8f, "accent" to 0xFF4F5BD5,
             "glass" to true, "glassBlur" to 60f, "glassGloss" to 55f, "glassRim" to 70f,
-            "radius" to 14f, "shadow" to 1f, "shadowColor" to 0x22000000,
+            "radius" to 14f, "shadow" to 1, "shadowColor" to 0x22000000,
             "pressScale" to 1.08f, "keyGap" to 4f, "rowGap" to 6f,
             "popupBg" to 0xF2FFFFFF, "popupText" to 0xFF111111,
             "pillBg" to 0x66FFFFFF, "pillText" to 0xFF111111
-        ),
-
-        "Liquid Glass тёмный" to t(
-            "bgStart" to 0xB31A1D24, "bgEnd" to 0xB30F1116, "bgAngle" to 90f,
-            "keyBg" to 0x38FFFFFF, "keyBgPressed" to 0x66FFFFFF,
-            "specialBg" to 0x24FFFFFF, "specialBgPressed" to 0x55FFFFFF,
-            "actionBg" to 0xFF0A84FF, "actionBgPressed" to 0xFF4DA3FF, "actionText" to 0xFFFFFFFF,
-            "keyText" to 0xFFFFFFFF, "specialText" to 0xFFE5E5EA, "hintText" to 0xFF98989F,
-            "border" to 0x55FFFFFF, "borderW" to 0.8f, "accent" to 0xFF0A84FF,
-            "glass" to true, "glassBlur" to 60f, "glassGloss" to 45f, "glassRim" to 60f,
-            "radius" to 14f, "shadow" to 1f, "pressScale" to 1.08f, "keyGap" to 4f, "rowGap" to 6f,
-            "popupBg" to 0xF22C2C2E, "pillBg" to 0x33FFFFFF
         ),
 
         "Неон" to t(

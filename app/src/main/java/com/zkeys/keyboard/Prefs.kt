@@ -53,6 +53,11 @@ class Prefs private constructor(ctx: Context) {
     fun putBool(id: String, v: Boolean) = sp.edit().putBoolean("b_$id", v).apply()
     fun putChoice(id: String, v: Int) = sp.edit().putInt("b_$id", v).apply()
 
+    // ---- стиль интерфейса (Minimal / Liquid Glass / Frosted Glass) ----
+    var uiStyle: Int
+        get() = sp.getInt("uiStyle", 1)
+        set(v) = sp.edit().putInt("uiStyle", v).apply()
+
     // ---- тема ----
     var themeJson: String
         get() = sp.getString("theme", null) ?: Presets.list[0].second.toJson()

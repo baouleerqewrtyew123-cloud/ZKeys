@@ -16,10 +16,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -94,18 +97,24 @@ class SettingsActivity : Activity() {
     private var suppressSearch = false
     private var langQuery = ""
 
-    private val BG = 0xFF1F1F1F.toInt()
-    private val WELCOME_BG = 0xFF7B83EE.toInt()
-    private val CARD = 0xFF0C0C0E.toInt()
-    private val TILE = 0xFF2C2C31.toInt()
-    private val CHIP = 0xFF2A2A2E.toInt()
-    private val FG = 0xFFEDEDED.toInt()
-    private val DIM = 0xFF9A9AA2.toInt()
-    private val FAINT = 0xFF70707A.toInt()
-    private val ACC = 0xFFD97757.toInt()
-    private val DIV = 0x17FFFFFF
-    private val ICON_BG = 0xFFD8DAE7.toInt()
-    private val ICON_FG = 0xFF1B1B21.toInt()
+    private var welcomeStep = -1
+    private lateinit var searchPill: LinearLayout
+    private lateinit var fabView: FabView
+
+    /** Текущая палитра стиля (Minimal / Liquid Glass / Frosted Glass). */
+    private val pal: UiPalette get() = GlassUi.palette(UiStyle.from(prefs.uiStyle))
+    private val BG: Int get() = pal.bgBottom
+    private val WELCOME_BG: Int get() = pal.bgBottom
+    private val CARD: Int get() = pal.cardAvg
+    private val TILE: Int get() = pal.tile
+    private val CHIP: Int get() = pal.chipBg
+    private val FG: Int get() = pal.text
+    private val DIM: Int get() = pal.dim
+    private val FAINT: Int get() = pal.faint
+    private val ACC: Int get() = pal.accent
+    private val DIV: Int get() = pal.divider
+    private val ICON_BG: Int get() = pal.iconBg
+    private val ICON_FG: Int get() = pal.iconFg
 
     private val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     private val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -121,6 +130,45 @@ class SettingsActivity : Activity() {
         cornerRadius = r
     }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    /** Диалог в стеклянном стиле текущей палитры. */
+    private fun AlertDialog.Builder.showGlass(): AlertDialog {
+        val act = this@SettingsActivity
+        val d = create()
+        val p = act.pal
+        d.setOnShowListener {
+            val win = d.window
+            val bg = GlassUi.card(act, p, 28f, p.dialogBg)
+            win?.setBackgroundDrawable(InsetDrawable(bg, act.dp(10f)))
+            win?.decorView?.let { act.styleDialogView(it, p) }
+        }
+        d.show()
+        return d
+    }
+
+    private fun styleDialogView(v: View, p: UiPalette) {
+        when {
+            v is SeekBar -> {
+                v.progressTintList = ColorStateList.valueOf(p.accent)
+                v.thumbTintList = ColorStateList.valueOf(p.accent)
+            }
+            v is EditText -> {
+                v.setTextColor(p.text)
+                v.setHintTextColor(p.dim)
+            }
+            v is TextView -> {
+                val cn = v.javaClass.name
+                if (cn.contains("Button")) {
+                    v.setTextColor(p.accent)
+                    v.isAllCaps = false
+                    v.typeface = Typeface.DEFAULT_BOLD
+                } else {
+                    v.setTextColor(p.text)
+                }
+            }
+            v is ViewGroup -> for (i in 0 until v.childCount) styleDialogView(v.getChildAt(i), p)
+        }
+    }
 
     /** Отклик на нажатие: лёгкое сжатие строки/плитки, как в живых интерфейсах. */
     private fun pressable(v: View, scale: Float = 0.97f): View {
@@ -164,8 +212,9 @@ class SettingsActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, dpf(20f))
+        background = GlassUi.card(this@SettingsActivity, pal, 24f)
         setPadding(dp(16f), dp(2f), dp(16f), dp(2f))
+        elevation = dpf(if (pal.isLight) 3f else 1.5f)
     }
 
     private fun addCard(c: View, bottom: Int = dp(12f)) {
@@ -192,9 +241,9 @@ class SettingsActivity : Activity() {
         }, vlp())
     }
 
-    private fun labelView(s: String) = tv(s, 12f, DIM).apply {
-        letterSpacing = 0.08f
-        setPadding(dp(8f), dp(16f), dp(8f), dp(10f))
+    private fun labelView(s: String) = tv(s, 11.5f, ACC, bold = true).apply {
+        letterSpacing = 0.14f
+        setPadding(dp(8f), dp(18f), dp(8f), dp(10f))
     }
 
     private fun header(s: String) {
@@ -226,7 +275,7 @@ class SettingsActivity : Activity() {
             })
         }
         row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f).apply { rightMargin = dp(14f) })
-        val tg = ToggleView(this, value) { v -> onChange(v) }
+        val tg = ToggleView(this, pal, value) { v -> onChange(v) }
         row.addView(tg, LinearLayout.LayoutParams(dp(58f), dp(36f)))
         row.setOnClickListener { tg.setChecked(!tg.isOn) }
         return pressable(row, 0.985f)
@@ -293,8 +342,8 @@ class SettingsActivity : Activity() {
             val sb = SeekBar(this)
             sb.max = steps
             sb.progress = ((prefs.num(id) - p.min) / p.step).roundToInt().coerceIn(0, steps)
-            sb.progressTintList = ColorStateList.valueOf(0xFFE6E6F2.toInt())
-            sb.thumbTintList = ColorStateList.valueOf(0xFFE6E6F2.toInt())
+            sb.progressTintList = ColorStateList.valueOf(pal.accent)
+            sb.thumbTintList = ColorStateList.valueOf(pal.accent)
             val lbl = tv(fmtNum(p, prefs.num(id)), 17f, FG, bold = true).apply { gravity = Gravity.CENTER }
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -312,7 +361,7 @@ class SettingsActivity : Activity() {
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })
-            AlertDialog.Builder(this).setTitle(title ?: p.label).setView(box).setPositiveButton("Готово", null).show()
+            AlertDialog.Builder(this).setTitle(title ?: p.label).setView(box).setPositiveButton("Готово", null).showGlass()
         }
         return pressable(row, 0.985f)
     }
@@ -320,14 +369,14 @@ class SettingsActivity : Activity() {
     // ---- диалоги / поля ----
 
     private fun infoDialog(title: String, text: String) {
-        AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("Понятно", null).show()
+        AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("Понятно", null).showGlass()
     }
 
     private fun pillField(hint: String, onChange: (String) -> Unit): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(CHIP, dpf(24f))
+            background = GlassUi.pill(this@SettingsActivity, pal)
             setPadding(dp(16f), 0, dp(14f), 0)
         }
         box.addView(IconView(this@SettingsActivity, "search", DIM, 20f), LinearLayout.LayoutParams(dp(20f), dp(20f)))
@@ -353,8 +402,9 @@ class SettingsActivity : Activity() {
     private fun flow() = FlowLayout(this, dp(8f), dp(8f))
 
     private fun setChip(v: TextView, on: Boolean) {
-        v.setTextColor(if (on) Color.BLACK else FG)
-        v.background = rounded(if (on) 0xFFE4E6F2.toInt() else CHIP, dpf(100f))
+        v.setTextColor(if (on) pal.chipActiveText else pal.text)
+        v.background = if (on) rounded(pal.chipActive, dpf(100f))
+        else GlassUi.strokeDrawable(this, pal.chipBg, pal.fieldBorder, 100f, 1f)
     }
 
     private fun chip(text: String, active: Boolean, onClick: () -> Unit): TextView {
@@ -382,7 +432,7 @@ class SettingsActivity : Activity() {
         e.setTextColor(FG)
         e.setHintTextColor(DIM)
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        e.background = rounded(CHIP, dpf(12f))
+        e.background = GlassUi.strokeDrawable(this, pal.field, pal.fieldBorder, 14f, 1f)
         e.setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         if (mono) e.typeface = Typeface.MONOSPACE
         e.inputType = when {
@@ -410,7 +460,7 @@ class SettingsActivity : Activity() {
         bgBmp = loadBg()
 
         root = FrameLayout(this)
-        root.setBackgroundColor(BG)
+        root.background = GlassUi.backdrop(pal, bgBmp)
         val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         // верхняя строка: назад + логотип + название
@@ -428,7 +478,7 @@ class SettingsActivity : Activity() {
         }
         topBack.setOnClickListener { goHome() }
         topBar.addView(topBack, LinearLayout.LayoutParams(dp(46f), dp(46f)))
-        topLogo = LogoView(this, false)
+        topLogo = LogoView(this, false, pal)
         topBar.addView(topLogo, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8f) })
         topTitle = TextView(this).apply {
             setTextColor(FG)
@@ -453,10 +503,11 @@ class SettingsActivity : Activity() {
         // нижняя кнопка онбординга
         welcomeBtn = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(FG)
+            setTextColor(pal.onAccent)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             typeface = Typeface.DEFAULT_BOLD
-            background = rounded(0xFF2B2B2E.toInt(), dpf(16f))
+            background = GlassUi.accent(this@SettingsActivity, pal, 26f)
+            elevation = dpf(6f)
             setOnClickListener { welcomeAction?.invoke() }
             visibility = View.GONE
         }
@@ -475,9 +526,11 @@ class SettingsActivity : Activity() {
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(CHIP, dpf(25f))
+            background = GlassUi.pill(this@SettingsActivity, pal)
             setPadding(dp(16f), 0, dp(10f), 0)
+            elevation = dpf(if (pal.isLight) 4f else 2f)
         }
+        searchPill = pill
         pill.addView(IconView(this@SettingsActivity, "search", DIM, 20f), LinearLayout.LayoutParams(dp(20f), dp(20f)))
         searchBox = EditText(this).apply {
             hint = "Поиск настроек"
@@ -505,16 +558,7 @@ class SettingsActivity : Activity() {
         }
         pill.addView(searchBox, LinearLayout.LayoutParams(0, dp(50f), 1f))
         brow.addView(pill, LinearLayout.LayoutParams(0, dp(50f), 1f))
-        val fab = object : View(this) {
-            private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            override fun onDraw(c: Canvas) {
-                p.style = Paint.Style.FILL
-                p.color = 0xFF3E4156.toInt()
-                c.drawCircle(width / 2f, height / 2f, width / 2f, p)
-                p.color = Color.WHITE
-                Icons.draw(c, "keyboard", width / 2f, height / 2f, width * 0.44f, p)
-            }
-        }
+        val fab = FabView(this).also { fabView = it }
         fab.setOnClickListener { openTestField() }
         pressable(fab, 0.92f)
         brow.addView(fab, LinearLayout.LayoutParams(dp(56f), dp(56f)).apply { leftMargin = dp(12f) })
@@ -524,7 +568,7 @@ class SettingsActivity : Activity() {
         // полноэкранное пробное поле (кнопка-клавиатура внизу справа), без плашки и заголовка
         testOverlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BG)
+            background = GlassUi.backdrop(pal, null)
             visibility = View.GONE
         }
         val tbar = LinearLayout(this).apply {
@@ -570,7 +614,7 @@ class SettingsActivity : Activity() {
                 .setTitle("Прошлый запуск завершился ошибкой")
                 .setMessage(lastCrash.take(1800))
                 .setPositiveButton("Понятно", null)
-                .show()
+                .showGlass()
         }
         try {
             if (!prefs.sp.getBoolean("onboarded", false)) showPage("welcome") else showPage("home")
@@ -608,6 +652,7 @@ class SettingsActivity : Activity() {
 
     private fun goHome() {
         prefs.sp.edit().putBoolean("onboarded", true).apply()
+        welcomeStep = -1
         if (searchBox.text.isNotEmpty()) {
             suppressSearch = true
             searchBox.setText("")
@@ -621,7 +666,12 @@ class SettingsActivity : Activity() {
         if (::testOverlay.isInitialized && testOverlay.visibility == View.VISIBLE) {
             closeTestField()
         } else if (page == "welcome") {
-            goHome()
+            if (welcomeStep >= 1) {
+                welcomeStep = 0
+                showPage("welcome")
+            } else {
+                goHome()
+            }
         } else if (page != "home") {
             goHome()
         } else super.onBackPressed()
@@ -673,6 +723,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun showPageInner(id: String) {
+        if (id == "welcome" && welcomeStep < 0) welcomeStep = 0
         page = id
         val home = id == "home"
         val welcome = id == "welcome"
@@ -682,11 +733,12 @@ class SettingsActivity : Activity() {
         topLogo.visibility = if (home) View.VISIBLE else View.GONE
         topTitle.visibility = if (home || barTitle != null) View.VISIBLE else View.GONE
         topTitle.text = if (home) "ZKeys Клавиатура" else barTitle ?: ""
+        topTitle.setTextColor(pal.text)
         topTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (home) 23f else 22f)
         bottomBar.visibility = if (id == "about" || welcome) View.GONE else View.VISIBLE
         welcomeBtn.visibility = if (welcome) View.VISIBLE else View.GONE
-        root.setBackgroundColor(if (welcome) WELCOME_BG else BG)
-        content.setPadding(dp(14f), 0, dp(14f), dp(130f))
+        root.background = GlassUi.backdrop(pal, bgBmp)
+        content.setPadding(dp(16f), 0, dp(16f), dp(132f))
         content.removeAllViews()
         when (id) {
             "home" -> homePage()
@@ -707,14 +759,93 @@ class SettingsActivity : Activity() {
             "custom" -> customPage()
             "welcome" -> welcomePage()
         }
-        if (id == "welcome") startImeWatch() else stopImeWatch()
+        if (id == "welcome" && welcomeStep >= 1) startImeWatch() else stopImeWatch()
+        updateSystemBars()
         if (id != "search") scroll.scrollTo(0, 0)
         animateContentIn()
+    }
+
+    // ------------------------------------------------------------------ стиль (Minimal / Liquid / Frosted)
+
+    private fun updateSystemBars() {
+        val p = pal
+        window.statusBarColor = p.bgTop
+        window.navigationBarColor = p.bgBottom
+        var flags = window.decorView.systemUiVisibility
+        flags = flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        flags = flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+        if (p.isLight) {
+            flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+        window.decorView.systemUiVisibility = flags
+    }
+
+    /** Обновляет «раму» при смене стиля: фон, поиск, FAB, кнопку внизу. */
+    private fun refreshChrome() {
+        val p = pal
+        root.background = GlassUi.backdrop(p, bgBmp)
+        topTitle.setTextColor(p.text)
+        searchPill.background = GlassUi.pill(this, p)
+        searchBox.setTextColor(p.text)
+        searchBox.setHintTextColor(p.dim)
+        welcomeBtn.background = GlassUi.accent(this, p, 26f)
+        welcomeBtn.setTextColor(p.onAccent)
+        fabView.pal = p
+        fabView.invalidate()
+        testOverlay.background = GlassUi.backdrop(p, null)
+        updateSystemBars()
+    }
+
+    /** Выбор стиля интерфейса. По желанию подбирает подходящую тему клавиатуры. */
+    private fun selectStyle(style: UiStyle, applyKeyboardTheme: Boolean = true) {
+        if (UiStyle.from(prefs.uiStyle) == style && !applyKeyboardTheme) return
+        prefs.uiStyle = style.ordinal
+        if (applyKeyboardTheme) {
+            val preset = Presets.list.firstOrNull { it.first == style.preset }
+            if (preset != null) {
+                cur = preset.second.copy()
+                saveTheme()
+            }
+        }
+        refreshChrome()
+        toast("Стиль: ${style.title}")
+        showPage(if (page == "search") lastPage else page)
+    }
+
+    /** Три плитки выбора стиля — общий элемент для главной и приветствия. */
+    private fun styleSwitcherRow(onPicked: ((UiStyle) -> Unit)? = null): LinearLayout {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val curStyle = UiStyle.from(prefs.uiStyle)
+        for ((i, st) in UiStyle.entries.withIndex()) {
+            val tile = StyleTileView(this, st, st == curStyle, pal)
+            tile.setOnClickListener {
+                if (onPicked != null) onPicked(st) else selectStyle(st, true)
+            }
+            pressable(tile, 0.96f)
+            row.addView(tile, LinearLayout.LayoutParams(0, dp(104f), 1f).apply {
+                if (i > 0) leftMargin = dp(8f)
+            })
+        }
+        return row
     }
 
     // ------------------------------------------------------------------ главная
 
     private fun homePage() {
+        content.addView(tv("ZKEYS · КЛАВИАТУРА", 11.5f, ACC, bold = true).apply {
+            letterSpacing = 0.18f
+            setPadding(dp(8f), dp(12f), dp(8f), dp(2f))
+        })
+        content.addView(tv("Стиль интерфейса", 30f, FG, bold = true).apply {
+            setPadding(dp(8f), 0, dp(8f), dp(10f))
+        })
+        content.addView(styleSwitcherRow(), vlp(dp(6f)))
+        content.addView(tv(UiStyle.from(prefs.uiStyle).desc, 13f, DIM).apply {
+            setPadding(dp(8f), 0, dp(8f), dp(6f))
+            setLineSpacing(dpf(2f), 1f)
+        }, vlp(dp(4f)))
+        content.addView(labelView("ВОЗМОЖНОСТИ"))
+
         // карусель возможностей
         val hs = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -729,7 +860,7 @@ class SettingsActivity : Activity() {
             Triple(4, listOf("Снег на", "клавиатуре"), "snow")
         )
         for ((i, c) in cards.withIndex()) {
-            val fc = FeatureCard(this, c.first, c.second)
+            val fc = FeatureCard(this, c.first, c.second, pal)
             fc.setOnClickListener { showPage(c.third) }
             pressable(fc, 0.95f)
             row.addView(fc, LinearLayout.LayoutParams(dp(152f), dp(124f)).apply {
@@ -760,7 +891,7 @@ class SettingsActivity : Activity() {
                 gr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 pop.addView(gr, vlp(dp(10f)))
             }
-            val qt = QuickTile(this, td.kind, td.label, td.get())
+            val qt = QuickTile(this, td.kind, td.label, td.get(), pal)
             qt.setOnClickListener {
                 td.set(!qt.on)
                 qt.on = td.get()
@@ -949,23 +1080,32 @@ class SettingsActivity : Activity() {
     // ------------------------------------------------------------------ темы
 
     private fun themesPage() {
-        // две кнопки
+        bigTitle("Темы")
+
+        content.addView(labelView("СТИЛЬ ИНТЕРФЕЙСА"))
+        content.addView(styleSwitcherRow(), vlp(dp(2f)))
+        content.addView(tv(UiStyle.from(prefs.uiStyle).desc, 13f, DIM).apply {
+            setPadding(dp(8f), dp(10f), dp(8f), dp(4f))
+            setLineSpacing(dpf(2.5f), 1f)
+        }, vlp(dp(4f)))
+
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun pillBtn(icon: String, text: String, onClick: () -> Unit): View {
             val b = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                background = rounded(TILE, dpf(16f))
+                background = GlassUi.pill(this@SettingsActivity, pal)
                 setOnClickListener { onClick() }
             }
             b.addView(IconView(this@SettingsActivity, icon, DIM, 19f), LinearLayout.LayoutParams(dp(20f), dp(20f)))
             b.addView(tv(text, 15f, FG).apply { setPadding(dp(8f), 0, 0, 0) })
+            pressable(b, 0.96f)
             return b
         }
+        content.addView(labelView("СВОЯ ТЕМА"), vlp(0, dp(10f)))
         btns.addView(pillBtn("plus", "Новая тема") { askSaveTheme() }, LinearLayout.LayoutParams(0, dp(50f), 1f).apply { rightMargin = dp(5f) })
         btns.addView(pillBtn("image", "Фото на фон") { pickFile(1, "image/*") }, LinearLayout.LayoutParams(0, dp(50f), 1f).apply { leftMargin = dp(5f) })
-        content.addView(btns, vlp(dp(10f), dp(8f)))
-
+        content.addView(btns, vlp(dp(6f), dp(4f)))
 
         // мои темы
         val ut = prefs.userThemes()
@@ -977,7 +1117,8 @@ class SettingsActivity : Activity() {
         }
         if (mine.isNotEmpty()) themeSection("МОИ ТЕМЫ", mine, user = true)
 
-        themeSection("СТИЛЬ", presetThemes("Минимал (как в видео)", "Янтарь", "Закат", "Океан", "Градиент", "Liquid Glass", "Liquid Glass тёмный", "Неон", "Пилюли", "Заливка тёмная"))
+        content.addView(labelView("ТЕМЫ КЛАВИАТУРЫ"), vlp(0, dp(6f)))
+        themeSection("", presetThemes("Minimal", "Liquid Glass", "Frosted Glass", "Янтарь", "Закат", "Океан", "Градиент", "Неон", "Пилюли", "Заливка тёмная", "Liquid Glass светлый"))
         themeSection("СО СНЕГОМ", presetThemes("Зимняя ночь (снег)"))
         themeSection("ЗИМНИЕ", ArrayList())
         themeSection("ПОД ЦВЕТ ОБОЕВ", ArrayList())
@@ -991,7 +1132,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun themeSection(title: String, list: List<Pair<String, Theme>>, user: Boolean = false) {
-        content.addView(labelView(title), vlp())
+        if (title.isNotEmpty()) content.addView(labelView(title), vlp())
         if (list.isEmpty()) {
             val c = cardOf(tv("Скоро здесь появятся новые темы", 15f, DIM).apply { setPadding(0, dp(16f), 0, dp(16f)) })
             addCard(c, dp(8f))
@@ -1008,7 +1149,7 @@ class SettingsActivity : Activity() {
             val selected = if (user) utJson(name) == cur.toJson() else cur.toJson() == t.toJson()
             val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val fr = FrameLayout(this)
-            val cardView = ThemeCardView(this, t, selected)
+            val cardView = ThemeCardView(this, t, selected, pal)
             fr.addView(cardView, FrameLayout.LayoutParams(dp(110f), dp(78f)))
             if (selected) {
                 val pill = TextView(this).apply {
@@ -1046,7 +1187,7 @@ class SettingsActivity : Activity() {
                             showPage("themes")
                         }
                         .setNegativeButton("Отмена", null)
-                        .show()
+                        .showGlass()
                     true
                 }
             }
@@ -1099,7 +1240,7 @@ class SettingsActivity : Activity() {
                 showPage("themes")
             }
             .setNegativeButton("Отмена", null)
-            .show()
+            .showGlass()
     }
 
     // ------------------------------------------------------------------ внешний вид
@@ -1275,7 +1416,7 @@ class SettingsActivity : Activity() {
                 toast("Черный список сохранён")
             }
             .setNegativeButton("Отмена", null)
-            .show()
+            .showGlass()
     }
 
     private fun showSystemDict() {
@@ -1300,13 +1441,17 @@ class SettingsActivity : Activity() {
     private fun aboutPage() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val logoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        logoRow.addView(LogoView(this, true))
+        logoRow.addView(LogoView(this, true, pal))
         col.addView(View(this), vlp(0, dp(64f)))
         col.addView(logoRow, vlp())
         col.addView(tv("ZKeys Клавиатура", 30f, FG, bold = true).apply { gravity = Gravity.CENTER }, vlp(0, dp(26f)))
         col.addView(View(this), vlp(0, dp(96f)))
         col.addView(tv(appVersion(), 15.5f, FG).apply { gravity = Gravity.CENTER }, vlp(dp(14f)))
         col.addView(cardOf(
+            tapRow("Мастер настройки", "Знакомство, выбор стиля и включение клавиатуры") {
+                welcomeStep = 0
+                showPage("welcome")
+            },
             tapRow("Другие приложения ZKeys") { toast("Других приложений пока нет") },
             tapRow("Лицензионное соглашение") {
                 infoDialog(
@@ -1328,102 +1473,200 @@ class SettingsActivity : Activity() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         val (enabled, sel) = imeState()
         lastImeKey = "$enabled|$sel"
-        val step = if (!enabled) 0 else if (!sel) 1 else 2
-        content.setPadding(dp(20f), 0, dp(20f), dp(160f))
+        content.setPadding(dp(20f), 0, dp(20f), dp(170f))
+        welcomeBtn.background = GlassUi.accent(this, pal, 26f)
+        welcomeBtn.setTextColor(pal.onAccent)
+        if (welcomeStep < 0) welcomeStep = 0
+        if (welcomeStep >= 1) {
+            if (sel) welcomeStep = 3
+            welcomeImeSteps(imm, enabled, sel)
+        } else {
+            welcomeIntro()
+        }
+    }
 
-        // назад
+    /** Экран знакомства: что умеет клавиатура, выбор стиля и быстрая настройка. */
+    private fun welcomeIntro() {
+        val p = pal
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12f), 0, dp(4f))
+        }
+        top.addView(LogoView(this, false, p), LinearLayout.LayoutParams(dp(38f), dp(38f)))
+        top.addView(tv("ZKEYS", 13f, ACC, bold = true).apply {
+            letterSpacing = 0.22f
+            setPadding(dp(10f), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val skip = tv("Пропустить", 14f, DIM, bold = true).apply {
+            setPadding(dp(10f), dp(8f), dp(4f), dp(8f))
+            setOnClickListener { goHome() }
+        }
+        top.addView(pressable(skip, 0.96f))
+        content.addView(top, vlp(dp(4f), dp(6f)))
+
+        val emblemRow = FrameLayout(this)
+        emblemRow.addView(LogoView(this, true, p), FrameLayout.LayoutParams(dp(96f), dp(96f), Gravity.CENTER))
+        content.addView(emblemRow, LinearLayout.LayoutParams(MATCH, dp(112f)).apply { topMargin = dp(8f) })
+
+        content.addView(tv("ДОБРО ПОЖАЛОВАТЬ", 11.5f, ACC, bold = true).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.2f
+        }, vlp(dp(2f), dp(14f)))
+        content.addView(tv("ZKeys — клавиатура,\nкоторую приятно держать", 28f, FG, bold = true).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(dpf(3f), 1f)
+        }, vlp(dp(8f)))
+        content.addView(tv("Открытая клавиатура для Android: свайп-ввод, умные подсказки, ИИ-редактор и стеклянные темы. Без рекламы и слежки — всё остаётся на телефоне.", 14f, DIM).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(dpf(3f), 1f)
+            setPadding(dp(6f), 0, dp(6f), 0)
+        }, vlp(dp(10f)))
+
+        content.addView(labelView("ЧТО УМЕЕТ"), vlp(0, dp(8f)))
+        val grid1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        grid1.addView(featureTile("sparkle", "ИИ-редактор", "Исправит, сократит и переведёт"), LinearLayout.LayoutParams(0, WRAP, 1f).apply { rightMargin = dp(5f) })
+        grid1.addView(featureTile("swipe", "Свайп-ввод", "Слова одним движением пальца"), LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = dp(5f) })
+        content.addView(grid1, vlp(dp(8f)))
+        val grid2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        grid2.addView(featureTile("keyboard", "Умные подсказки", "Самоучится вашим словам"), LinearLayout.LayoutParams(0, WRAP, 1f).apply { rightMargin = dp(5f) })
+        grid2.addView(featureTile("palette", "Три стиля", "Minimal, Liquid и Frosted Glass"), LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = dp(5f) })
+        content.addView(grid2, vlp(dp(8f)))
+
+        content.addView(labelView("ВЫБЕРИТЕ СТИЛЬ"), vlp(0, dp(10f)))
+        content.addView(styleSwitcherRow { st -> selectStyle(st, true) }, vlp(dp(2f)))
+        content.addView(tv(UiStyle.from(prefs.uiStyle).desc, 13f, DIM).apply {
+            setPadding(dp(8f), dp(10f), dp(8f), 0)
+            setLineSpacing(dpf(2.5f), 1f)
+        }, vlp(dp(4f)))
+
+        content.addView(labelView("БЫСТРАЯ НАСТРОЙКА"), vlp(0, dp(10f)))
+        addCard(cardOf(
+            toggleRow("Панель подсказок", "Слова над клавиатурой", prefs.bool("strip")) { prefs.putBool("strip", it) },
+            toggleRow("Свайп-ввод", "Проводите пальцем по буквам", prefs.bool("swipeType")) { prefs.putBool("swipeType", it) },
+            toggleRow("Ряд цифр", "Цифры над буквами", prefs.bool("numberRow")) { prefs.putBool("numberRow", it) }
+        ), dp(8f))
+
+        content.addView(tv("Всё это можно изменить позже в настройках.", 12.5f, FAINT).apply {
+            gravity = Gravity.CENTER
+        }, vlp(dp(6f)))
+
+        welcomeBtn.text = "Продолжить"
+        welcomeAction = {
+            welcomeStep = 1
+            showPage("welcome")
+        }
+    }
+
+    private fun featureTile(icon: String, title: String, sub: String): View {
+        val p = pal
+        val c = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GlassUi.card(this@SettingsActivity, p, 20f)
+            setPadding(dp(14f), dp(14f), dp(14f), dp(14f))
+            elevation = dpf(if (p.isLight) 3f else 1.5f)
+        }
+        c.addView(IconBox(this, icon, p.iconBg, p.iconFg, 13f), LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        c.addView(tv(title, 15.5f, p.text, bold = true).apply { setPadding(0, dp(10f), 0, 0) })
+        c.addView(tv(sub, 12f, p.dim).apply {
+            setPadding(0, dp(3f), 0, 0)
+            setLineSpacing(dpf(1.5f), 1f)
+        })
+        return c
+    }
+
+    /** Включение клавиатуры в системе: три шага в стеклянных карточках. */
+    private fun welcomeImeSteps(imm: InputMethodManager, enabled: Boolean, sel: Boolean) {
+        val p = pal
+        val step = if (!enabled) 0 else if (!sel) 1 else 2
+
+        val backRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8f), 0, 0)
+        }
         val back = object : View(this) {
-            private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val pp = Paint(Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(c: Canvas) {
-                p.color = Color.WHITE
-                Icons.draw(c, "left", width / 2f, height / 2f, height * 0.64f, p)
+                pp.color = FG
+                Icons.draw(c, "left", width / 2f, height / 2f, height * 0.64f, pp)
             }
         }
-        back.setOnClickListener { goHome() }
-        content.addView(back, LinearLayout.LayoutParams(dp(46f), dp(46f)).apply { topMargin = dp(8f) })
+        back.setOnClickListener {
+            welcomeStep = 0
+            showPage("welcome")
+        }
+        backRow.addView(pressable(back, 0.9f), LinearLayout.LayoutParams(dp(46f), dp(46f)))
+        backRow.addView(tv("Шаг ${step + 1} из 3", 14f, DIM), LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(4f) })
+        content.addView(backRow)
 
-        // шаг 1 / шаг 3 — кружок + подпись
-        fun stepItem(top: Int, done: Boolean, number: String, title: String, active: Boolean, onClick: () -> Unit): View {
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(top.toFloat()), 0, 0)
+        content.addView(LogoView(this, true, p), LinearLayout.LayoutParams(dp(72f), dp(72f)).apply { topMargin = dp(18f) })
+        content.addView(tv("Осталось включить клавиатуру", 28f, FG, bold = true).apply {
+            setPadding(0, dp(18f), 0, dp(6f))
+        })
+        content.addView(tv("ZKeys работает как обычная системная клавиатура: включите её в списке и выберите. Это займёт минуту.", 14f, DIM).apply {
+            setLineSpacing(dpf(3f), 1f)
+        }, vlp(dp(12f)))
+
+        fun stepCard(num: String, done: Boolean, title: String, sub: String, active: Boolean, onClick: () -> Unit): View {
+            val cardView = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = if (active) GlassUi.accent(this@SettingsActivity, p, 24f) else GlassUi.card(this@SettingsActivity, p, 24f)
+                setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
+                elevation = dpf(3f)
                 setOnClickListener { onClick() }
             }
-            val circ = TextView(this).apply {
+            val badge = TextView(this).apply {
                 gravity = Gravity.CENTER
-                text = if (done) "✓" else number
-                setTextColor(if (done) 0xFF26283A.toInt() else 0xFF3A3F66.toInt())
+                text = if (done) "✓" else num
+                setTextColor(if (active) p.onAccent else if (done) p.accent else p.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 typeface = Typeface.DEFAULT_BOLD
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (done) 0xFFC9CEFF.toInt() else 0xFFDDE0FF.toInt())
-                }
+                background = StrokeRoundDrawable(
+                    if (active) GlassUi.alpha(p.onAccent, 0.18f) else p.iconBg,
+                    if (active) GlassUi.alpha(p.onAccent, 0.45f) else p.borderStrong,
+                    resources.displayMetrics.density, 100f, 1f
+                )
             }
-            col.addView(circ, LinearLayout.LayoutParams(dp(44f), dp(44f)))
-            col.addView(tv(title, 27f, if (active) Color.WHITE else 0xFFD3D6FF.toInt(), bold = true).apply {
-                setPadding(dp(2f), dp(14f), 0, 0)
+            cardView.addView(badge, LinearLayout.LayoutParams(dp(42f), dp(42f)))
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(tv(title, 18f, if (active) p.onAccent else p.text, bold = true))
+            col.addView(tv(sub, 13f, if (active) GlassUi.alpha(p.onAccent, 0.82f) else p.dim).apply {
+                setPadding(0, dp(3f), 0, 0)
+                setLineSpacing(dpf(1.5f), 1f)
             })
-            return pressable(col, 0.97f)
+            cardView.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = dp(14f) })
+            return pressable(cardView, 0.98f)
         }
-        content.addView(stepItem(26, enabled, "1", "Включите", false) {
+
+        addCard(stepCard("1", enabled, "Включите ZKeys", "Настройки → Языки и ввод → Экранная клавиатура → Управление клавиатурами → ZKeys", active = !enabled) {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-        })
-
-        // шаг 2 — жёлтая карточка
-        val yCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(0xFFF7E7A6.toInt(), dpf(24f))
-            setPadding(dp(22f), dp(20f), dp(22f), dp(24f))
-            setOnClickListener { imm.showInputMethodPicker() }
-        }
-        val badge = TextView(this).apply {
-            text = if (sel) "✓" else "2"
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF7E7A6.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF2B2B2B.toInt()) }
-        }
-        yCard.addView(badge, LinearLayout.LayoutParams(dp(34f), dp(34f)))
-        yCard.addView(tv("Выберите", 28f, 0xFF232320.toInt(), bold = true).apply { setPadding(dp(2f), dp(12f), 0, 0) })
-        yCard.addView(tv("ZKeys Клавиатуру в списке", 16f, 0xFF2B2B27.toInt()).apply { setPadding(dp(2f), dp(6f), 0, 0) })
-        pressable(yCard, 0.98f)
-        content.addView(yCard, vlp(dp(18f), dp(26f)))
-
-        // шаг 3
-        content.addView(stepItem(0, sel, "3", "Готово!", false) {
-            prefs.sp.edit().putBoolean("onboarded", true).apply()
+        }, dp(10f))
+        addCard(stepCard("2", sel, "Выберите ZKeys", "Нажмите, чтобы открыть список клавиатур и выбрать ZKeys", active = enabled && !sel) {
+            imm.showInputMethodPicker()
+        }, dp(10f))
+        addCard(stepCard("3", sel, "Готово!", "Клавиатура ZKeys появится, когда вы нажмёте на любое поле ввода", active = sel) {
             goHome()
-        })
-        content.addView(tv("Клавиатура ZKeys появится на экране, когда вы нажмёте на любое поле ввода.", 14f, 0xD9E6E8FF.toInt()).apply {
-            setPadding(dp(2f), dp(18f), 0, 0)
-            setLineSpacing(dpf(3f), 1f)
-        })
+        }, dp(10f))
 
-        // если система ещё не отметила выбор — не застреваем, можно продолжить
-        val skip = tv("Уже выбрали? Продолжить в настройки →", 15f, Color.WHITE, bold = true).apply {
-            setPadding(dp(2f), dp(26f), 0, 0)
-            setOnClickListener {
-                prefs.sp.edit().putBoolean("onboarded", true).apply()
-                goHome()
-            }
+        if (!sel) {
+            content.addView(tv("Уже выбрали? Продолжить в настройки →", 15f, ACC, bold = true).apply {
+                setPadding(dp(8f), dp(20f), 0, 0)
+                setOnClickListener { goHome() }
+            }, vlp())
         }
-        content.addView(pressable(skip, 0.98f))
 
         welcomeBtn.text = when (step) {
-            0 -> "Включить"
-            1 -> "Выбрать"
+            0 -> "Открыть настройки клавиатур"
+            1 -> "Выбрать клавиатуру"
             else -> "Готово"
         }
         welcomeAction = {
             when (step) {
                 0 -> startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                 1 -> imm.showInputMethodPicker()
-                else -> {
-                    prefs.sp.edit().putBoolean("onboarded", true).apply()
-                    showPage("home")
-                }
+                else -> goHome()
             }
         }
     }
@@ -1463,7 +1706,7 @@ class SettingsActivity : Activity() {
         stopImeWatch()
         val r = object : Runnable {
             override fun run() {
-                if (page != "welcome") return
+                if (page != "welcome" || welcomeStep < 1) return
                 val (en, sel) = imeState()
                 val key = "$en|$sel"
                 if (key != lastImeKey) {
@@ -1580,7 +1823,7 @@ class SettingsActivity : Activity() {
                     toast("Журнал очищен")
                 }
                 .setNegativeButton("Отмена", null)
-                .show()
+                .showGlass()
         }
         bar.addView(clear)
         logHost.addView(pressable(card().apply { addView(bar) }, 0.99f), vlp(dp(8f)))
@@ -1885,8 +2128,8 @@ class SettingsActivity : Activity() {
         val sb = SeekBar(this)
         sb.max = steps
         sb.progress = ((get() - p.min) / p.step).roundToInt().coerceIn(0, steps)
-        sb.progressTintList = ColorStateList.valueOf(0xFFE6E6F2.toInt())
-        sb.thumbTintList = ColorStateList.valueOf(0xFFE6E6F2.toInt())
+        sb.progressTintList = ColorStateList.valueOf(pal.accent)
+        sb.thumbTintList = ColorStateList.valueOf(pal.accent)
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, pr: Int, user: Boolean) {
                 if (!user) return
@@ -2009,7 +2252,7 @@ class SettingsActivity : Activity() {
             .setView(box)
             .setPositiveButton("Готово", null)
             .setNegativeButton("Отмена") { _, _ -> onLive(initial) }
-            .show()
+            .showGlass()
     }
 
     private fun renderProps(
@@ -2148,60 +2391,103 @@ class SettingsActivity : Activity() {
             p.color = bg
             r.set(0f, 0f, width.toFloat(), height.toFloat())
             c.drawRoundRect(r, radDp * d, radDp * d, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f * d
+            p.color = combine(fg, Color.WHITE, 0.25f, 0.30f)
+            c.drawRoundRect(r, radDp * d, radDp * d, p)
+            p.style = Paint.Style.FILL
             p.color = fg
             Icons.draw(c, icon, width / 2f, height / 2f, width * 0.52f, p, icon == "sparkle")
         }
+
+        private fun combine(fgColor: Int, white: Int, fa: Float, wa: Float): Int = Color.argb(
+            (fa * 255).toInt(),
+            Color.red(fgColor), Color.green(fgColor), Color.blue(fgColor)
+        )
     }
 
-    /** Логотип ZKeys: маленький — светлый кружок с буквой Z, большой — иконка приложения. */
-    private class LogoView(ctx: Context, val big: Boolean) : View(ctx) {
+    /** Логотип ZKeys: стеклянная клавиша с буквой Z (совпадает с иконкой приложения). */
+    private class LogoView(ctx: Context, val big: Boolean, val pal: UiPalette) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val d = ctx.resources.displayMetrics.density
+        private val r = RectF()
         override fun onMeasure(w: Int, h: Int) {
             val s = ((if (big) 104f else 32f) * d).toInt()
             setMeasuredDimension(s, s)
         }
+
         override fun onDraw(c: Canvas) {
             val s = width.toFloat()
+            val rad = s * 0.27f
+            r.set(0f, 0f, s, s)
             p.style = Paint.Style.FILL
-            if (!big) {
-                p.color = 0xFFEDEDF2.toInt()
-                c.drawCircle(s / 2f, s / 2f, s / 2f, p)
-                p.color = 0xFF16161A.toInt()
-                p.typeface = Typeface.DEFAULT_BOLD
-                p.textAlign = Paint.Align.CENTER
-                p.textSize = s * 0.62f
-                val fm = p.fontMetrics
-                c.drawText("Z", s / 2f, s / 2f - (fm.ascent + fm.descent) / 2f, p)
-                p.textAlign = Paint.Align.LEFT
-            } else {
-                p.color = 0xFFD97757.toInt()
-                val rad = s * 0.25f
-                c.drawRoundRect(0f, 0f, s, s, rad, rad, p)
-                p.color = Color.WHITE
-                p.typeface = Typeface.DEFAULT_BOLD
-                p.textAlign = Paint.Align.CENTER
-                p.textSize = s * 0.5f
-                val fm = p.fontMetrics
-                c.drawText("Z", s / 2f, s * 0.47f - (fm.ascent + fm.descent) / 2f, p)
-                p.textAlign = Paint.Align.LEFT
-                // ряд «клавиш» под буквой
-                p.color = 0x66FFFFFF
-                val kw = s * 0.12f
-                val kh = s * 0.09f
-                val gap = s * 0.04f
-                val total = 4 * kw + 3 * gap
+            p.shader = LinearGradient(0f, 0f, s, s, pal.accent, pal.accent2, Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, rad, rad, p)
+            p.shader = LinearGradient(0f, 0f, 0f, s * 0.55f, GlassUi.alpha(Color.WHITE, 0.32f), GlassUi.alpha(Color.WHITE, 0f), Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, rad, rad, p)
+            p.shader = null
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f * d
+            p.color = GlassUi.alpha(Color.WHITE, 0.5f)
+            r.set(0.5f * d, 0.5f * d, s - 0.5f * d, s - 0.5f * d)
+            c.drawRoundRect(r, rad, rad, p)
+
+            p.style = Paint.Style.FILL
+            p.color = pal.onAccent
+            p.typeface = Typeface.DEFAULT_BOLD
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = s * (if (big) 0.46f else 0.56f)
+            val fm = p.fontMetrics
+            val ty = if (big) s * 0.44f else s * 0.5f
+            c.drawText("Z", s / 2f, ty - (fm.ascent + fm.descent) / 2f, p)
+            p.textAlign = Paint.Align.LEFT
+            p.typeface = Typeface.DEFAULT
+
+            if (big) {
+                // ряд маленьких «клавиш» под буквой
+                p.color = GlassUi.alpha(pal.onAccent, 0.5f)
+                val kw = s * 0.13f
+                val kh = s * 0.085f
+                val gap = s * 0.045f
+                val total = 3 * kw + 2 * gap
                 val x0 = (s - total) / 2f
-                val y0 = s * 0.72f
-                for (i in 0 until 4) {
-                    c.drawRoundRect(x0 + i * (kw + gap), y0, x0 + i * (kw + gap) + kw, y0 + kh, kh * 0.3f, kh * 0.3f, p)
+                val y0 = s * 0.70f
+                for (i in 0 until 3) {
+                    c.drawRoundRect(x0 + i * (kw + gap), y0, x0 + i * (kw + gap) + kw, y0 + kh, kh * 0.35f, kh * 0.35f, p)
                 }
             }
         }
     }
 
-    /** Переключатель как в макете: светлая «пилюля» с тёмным бегунком во включённом состоянии. */
-    private class ToggleView(ctx: Context, start: Boolean, val onChanged: (Boolean) -> Unit) : View(ctx) {
+    /** Плавающая стеклянная кнопка «Проверить клавиатуру». */
+    private class FabView(ctx: Context) : View(ctx) {
+        var pal: UiPalette = GlassUi.palette(UiStyle.LIQUID)
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val rad = w / 2f
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, 0f, w, h, pal.accent, pal.accent2, Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, rad, p)
+            p.shader = LinearGradient(0f, 0f, 0f, h * 0.55f, GlassUi.alpha(Color.WHITE, 0.34f), GlassUi.alpha(Color.WHITE, 0f), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, rad, p)
+            p.shader = null
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.2f * resources.displayMetrics.density
+            p.color = GlassUi.alpha(Color.WHITE, 0.48f)
+            c.drawCircle(cx, cy, rad - 0.6f * resources.displayMetrics.density, p)
+            p.style = Paint.Style.FILL
+            p.color = pal.onAccent
+            Icons.draw(c, "keyboard", cx, cy, w * 0.46f, p)
+        }
+    }
+
+    /** Переключатель в стиле текущей темы: стеклянная дорожка и светящийся бегунок. */
+    private class ToggleView(ctx: Context, val pal: UiPalette, start: Boolean, val onChanged: (Boolean) -> Unit) : View(ctx) {
         var isOn = start
             private set
         private var f = if (start) 1f else 0f
@@ -2214,7 +2500,7 @@ class SettingsActivity : Activity() {
             isOn = v
             anim?.cancel()
             anim = ValueAnimator.ofFloat(f, if (v) 1f else 0f).apply {
-                duration = 160
+                duration = 170
                 addUpdateListener {
                     f = it.animatedValue as Float
                     invalidate()
@@ -2255,142 +2541,119 @@ class SettingsActivity : Activity() {
             val w = width.toFloat()
             val h = height.toFloat()
             val r = h / 2f
-            val sw = 1.4f * d
+            val sw = 1.2f * d
+            val inset = 1.5f * d
+
             // дорожка
-            if (f > 0.01f) {
-                p.style = Paint.Style.FILL
-                p.color = mixColor(0xFF2B2B2F.toInt(), 0xFFC6C9DC.toInt(), f)
-                c.drawRoundRect(sw, sw, w - sw, h - sw, r, r, p)
+            p.style = Paint.Style.FILL
+            val off = pal.toggleOff
+            p.color = blendColors(off, pal.toggleOn, f)
+            c.drawRoundRect(inset, inset, w - inset, h - inset, r, r, p)
+            if (f > 0.02f) {
+                p.shader = LinearGradient(inset, inset, w, h, pal.accent, pal.accent2, Shader.TileMode.CLAMP)
+                p.alpha = (f * 255).toInt().coerceIn(0, 255)
+                c.drawRoundRect(inset, inset, w - inset, h - inset, r, r, p)
+                p.shader = null
+                p.alpha = 255
+                p.color = GlassUi.alpha(Color.WHITE, 0.28f * f)
+                c.drawRoundRect(inset + 2 * d, inset + 1.5f * d, w - inset - 2 * d, h * 0.48f, r, r, p)
             }
-            if (f < 0.99f) {
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = sw
-                p.color = mixColor(0xFF5C5C66.toInt(), 0xFF5C5C66.toInt(), 1f).let { Color.argb(((1f - f) * 255).toInt(), Color.red(it), Color.green(it), Color.blue(it)) }
-                c.drawRoundRect(sw, sw, w - sw, h - sw, r, r, p)
-            }
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = sw
+            p.color = pal.toggleOffLine
+            c.drawRoundRect(inset, inset, w - inset, h - inset, r, r, p)
+            p.style = Paint.Style.FILL
+
             // бегунок
-            val dOn = h * 0.62f
-            val dOff = h * 0.44f
+            val dOn = h * 0.64f
+            val dOff = h * 0.48f
             val diam = dOff + (dOn - dOff) * f
             val cx = h / 2f + (w - h) * f
-            p.style = Paint.Style.FILL
-            p.color = mixColor(0xFF9A9AA2.toInt(), 0xFF22222A.toInt(), f)
+            p.color = GlassUi.alpha(Color.BLACK, 0.18f)
+            c.drawCircle(cx + 0.5f * d, h / 2f + 1.2f * d, diam / 2f, p)
+            p.color = blendColors(pal.thumbOff, pal.thumbOn, f)
             c.drawCircle(cx, h / 2f, diam / 2f, p)
+            p.color = GlassUi.alpha(Color.WHITE, 0.35f)
+            c.drawCircle(cx - diam * 0.12f, h / 2f - diam * 0.14f, diam * 0.26f, p)
         }
     }
 
-    /** Цветная карточка-карусель на главном экране. */
-    private class FeatureCard(ctx: Context, val kind: Int, val lines: List<String>) : View(ctx) {
+    /** Плитка карусели на главной: стеклянная карточка с цветным свечением и иконкой. */
+    private class FeatureCard(ctx: Context, val kind: Int, val lines: List<String>, val pal: UiPalette) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val r = RectF()
+        private val clipPath = Path()
         private val d = ctx.resources.displayMetrics.density
+
+        private fun tint(): Pair<Int, Int> = when (kind) {
+            0 -> 0xFF5B8DEF.toInt() to 0xFF7DD3FC.toInt()
+            1 -> 0xFFFF4D7A.toInt() to 0xFFFF9AB0.toInt()
+            2 -> 0xFFF5B84B.toInt() to 0xFFFFE08A.toInt()
+            3 -> 0xFF8B7CFF.toInt() to 0xFFB9A8FF.toInt()
+            else -> 0xFF2BB8C4.toInt() to 0xFF7FE3E6.toInt()
+        }
+
+        private fun iconName(): String = when (kind) {
+            0 -> "onehand"
+            1 -> "palette"
+            2 -> "textA"
+            3 -> "swipe"
+            else -> "snow"
+        }
 
         override fun onDraw(c: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
-            val g = when (kind) {
-                0 -> intArrayOf(0xFF86B8F7.toInt(), 0xFFCBE2FF.toInt())
-                1 -> intArrayOf(0xFF3D0C28.toInt(), 0xFFB03060.toInt())
-                2 -> intArrayOf(0xFFFFE070.toInt(), 0xFFFFC93C.toInt())
-                3 -> intArrayOf(0xFFA9C8FF.toInt(), 0xFFE3EEFF.toInt())
-                else -> intArrayOf(0xFF22406B.toInt(), 0xFF3F6FA8.toInt())
-            }
-            p.style = Paint.Style.FILL
-            p.shader = LinearGradient(0f, 0f, w, h, g[0], g[1], Shader.TileMode.CLAMP)
+            val rad = 22 * d
+            val (t1, t2) = tint()
             r.set(0f, 0f, w, h)
-            c.drawRoundRect(r, 20 * d, 20 * d, p)
+            clipPath.reset()
+            clipPath.addRoundRect(r, rad, rad, Path.Direction.CW)
+
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, 0f, 0f, h, pal.cardTop, pal.cardBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, rad, rad, p)
             p.shader = null
 
-            when (kind) {
-                0 -> {
-                    // плавающая пилюля с клавиатурой
-                    p.color = 0xFFEAF2FF.toInt()
-                    r.set(14 * d, 24 * d, w * 0.66f, 46 * d)
-                    c.drawRoundRect(r, 11 * d, 11 * d, p)
-                    p.color = Color.WHITE
-                    c.drawCircle(w * 0.66f - 2 * d, 35 * d, 14 * d, p)
-                    p.color = 0xFF4F7BD6.toInt()
-                    Icons.draw(c, "keyboard", w * 0.66f - 2 * d, 35 * d, 15 * d, p)
-                    p.style = Paint.Style.FILL
-                }
-                1 -> {
-                    p.color = 0xFFF3C1A8.toInt()
-                    r.set(w * 0.56f, 10 * d, w * 0.82f, 34 * d)
-                    c.drawRoundRect(r, 6 * d, 6 * d, p)
-                    p.color = 0xFFE84A6F.toInt()
-                    c.drawCircle(w * 0.66f, 42 * d, 22 * d, p)
-                    p.color = 0xFF8A1F47.toInt()
-                    c.drawCircle(w * 0.82f, 52 * d, 16 * d, p)
-                    p.color = 0xFFF6A8BC.toInt()
-                    c.drawCircle(w * 0.42f, 34 * d, 12 * d, p)
-                }
-                2 -> {
-                    val letters = arrayOf("Й", "Ц", "У", "Ф", "Ы", "В", "Я", "Ч", "С")
-                    p.textAlign = Paint.Align.CENTER
-                    p.typeface = Typeface.DEFAULT_BOLD
-                    p.textSize = 9 * d
-                    val fm = p.fontMetrics
-                    for (i in letters.indices) {
-                        val col = i % 3
-                        val rowI = i / 3
-                        val kx = 16 * d + col * 26 * d + rowI * 6 * d
-                        val ky = 14 * d + rowI * 15 * d
-                        p.color = 0xFFFFF3B8.toInt()
-                        r.set(kx, ky, kx + 23 * d, ky + 12 * d)
-                        c.drawRoundRect(r, 3 * d, 3 * d, p)
-                        p.color = 0xFF6B4E00.toInt()
-                        c.drawText(letters[i], kx + 11.5f * d, ky + 6 * d - (fm.ascent + fm.descent) / 2f, p)
-                    }
-                    p.textAlign = Paint.Align.LEFT
-                    p.typeface = Typeface.DEFAULT
-                }
-                3 -> {
-                    val chips = arrayOf(Triple("B", 0xFF4F8CFF.toInt(), -12f), Triple("A", 0xFF6E9CF0.toInt(), 6f), Triple("Y", 0xFF3760CC.toInt(), -6f))
-                    p.textAlign = Paint.Align.CENTER
-                    p.typeface = Typeface.DEFAULT_BOLD
-                    p.textSize = 11 * d
-                    val fm = p.fontMetrics
-                    for ((i, t) in chips.withIndex()) {
-                        val cx = (30 + i * 22) * d
-                        val cy = (30 - i * 5) * d
-                        c.save()
-                        c.rotate(t.third, cx, cy)
-                        p.color = Color.WHITE
-                        r.set(cx - 10 * d, cy - 10 * d, cx + 10 * d, cy + 10 * d)
-                        c.drawRoundRect(r, 4 * d, 4 * d, p)
-                        p.color = t.second
-                        c.drawText(t.first, cx, cy - (fm.ascent + fm.descent) / 2f, p)
-                        c.restore()
-                    }
-                    p.color = Color.WHITE
-                    c.drawCircle(w * 0.82f, 30 * d, 19 * d, p)
-                    p.color = 0xFF3F6FD8.toInt()
-                    Icons.draw(c, "mic", w * 0.82f, 30 * d, 18 * d, p)
-                    p.style = Paint.Style.FILL
-                    p.textAlign = Paint.Align.LEFT
-                    p.typeface = Typeface.DEFAULT
-                }
-                else -> {
-                    p.color = 0x99FFFFFF.toInt()
-                    for ((i, pos) in listOf(0.2f to 0.2f, 0.5f to 0.32f, 0.78f to 0.18f, 0.35f to 0.5f, 0.68f to 0.48f).withIndex()) {
-                        Icons.draw(c, "snow", w * pos.first, h * pos.second, (if (i % 2 == 0) 16 else 11) * d, p)
-                        p.style = Paint.Style.FILL
-                        p.color = 0x99FFFFFF.toInt()
-                    }
-                }
-            }
+            // цветное свечение в углу
+            c.save()
+            c.clipPath(clipPath)
+            p.shader = RadialGradient(w * 0.86f, h * 0.12f, w * 0.85f,
+                intArrayOf(GlassUi.alpha(t1, if (pal.isLight) 0.55f else 0.48f), GlassUi.alpha(t2, 0f)),
+                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(w * 0.86f, h * 0.12f, w * 0.85f, p)
+            p.shader = null
+            c.restore()
+
+            // блик и обод
+            p.shader = LinearGradient(0f, 0f, 0f, h * 0.5f, pal.glossTop, pal.glossBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, rad, rad, p)
+            p.shader = LinearGradient(0f, 0f, w, h,
+                intArrayOf(pal.borderStrong, pal.borderMid, pal.borderSoft),
+                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f * d
+            c.drawRoundRect(r, rad, rad, p)
+
+            // иконка в стеклянной плашке
+            val b = 40 * d
+            val bx = 14 * d
+            val by = 14 * d
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(bx, by, bx + b, by + b, t1, t2, Shader.TileMode.CLAMP)
+            r.set(bx, by, bx + b, by + b)
+            c.drawRoundRect(r, 13 * d, 13 * d, p)
+            p.shader = null
+            p.color = Color.WHITE
+            Icons.draw(c, iconName(), bx + b / 2f, by + b / 2f, b * 0.52f, p)
 
             // заголовок
             p.style = Paint.Style.FILL
             p.typeface = Typeface.DEFAULT_BOLD
             p.textSize = 15 * d
-            p.color = when (kind) {
-                2 -> 0xFF23200F.toInt()
-                3 -> 0xFF16233F.toInt()
-                else -> Color.WHITE
-            }
+            p.color = pal.text
             val lineH = 19 * d
-            var ty = h - 16 * d - (lines.size - 1) * lineH
+            var ty = h - 15 * d - (lines.size - 1) * lineH
             for (line in lines) {
                 c.drawText(line, 14 * d, ty, p)
                 ty += lineH
@@ -2400,7 +2663,7 @@ class SettingsActivity : Activity() {
     }
 
     /** Плитка «популярной настройки»: мини-клавиатура, подпись и кружок-галочка. */
-    private class QuickTile(ctx: Context, val kind: String, val label: String, var on: Boolean) : View(ctx) {
+    private class QuickTile(ctx: Context, val kind: String, val label: String, var on: Boolean, val pal: UiPalette) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val r = RectF()
         private val d = ctx.resources.displayMetrics.density
@@ -2419,35 +2682,39 @@ class SettingsActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
+            // фон плитки
             p.style = Paint.Style.FILL
-            p.color = 0xFF2C2C31.toInt()
+            p.shader = LinearGradient(0f, 0f, 0f, h, pal.cardTop, pal.cardBottom, Shader.TileMode.CLAMP)
             r.set(0f, 0f, w, h)
-            c.drawRoundRect(r, 16 * d, 16 * d, p)
-            if (on) {
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = 1.5f * d
-                p.color = 0xFFD9DAEC.toInt()
-                r.set(0.8f * d, 0.8f * d, w - 0.8f * d, h - 0.8f * d)
-                c.drawRoundRect(r, 16 * d, 16 * d, p)
-            }
+            c.drawRoundRect(r, 18 * d, 18 * d, p)
+            p.shader = null
+            p.shader = LinearGradient(0f, 0f, 0f, h * 0.5f, pal.glossTop, pal.glossBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, 18 * d, 18 * d, p)
+            p.shader = null
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = if (on) 1.6f * d else 1f * d
+            p.color = if (on) pal.accent else pal.borderMid
+            r.set(0.8f * d, 0.8f * d, w - 0.8f * d, h - 0.8f * d)
+            c.drawRoundRect(r, 18 * d, 18 * d, p)
+            p.style = Paint.Style.FILL
 
             // мини-клавиатура
             val kx = 12 * d
             val kw = w - 24 * d
             val top = 12 * d
-            val keyCol = 0xFF6C6C76.toInt()
-            val dimCol = 0xFF50505A.toInt()
-            val hiCol = 0xFF8E8E9A.toInt()
+            val keyCol = GlassUi.alpha(pal.text, if (pal.isLight) 0.26f else 0.30f)
+            val dimCol = GlassUi.alpha(pal.text, 0.16f)
+            val hiCol = if (on) pal.accent else GlassUi.alpha(pal.text, 0.45f)
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.DEFAULT_BOLD
 
             fun kb(y0: Float, kh: Float, rows: Int) {
-                key(c, kx, y0, kw, kh, 0xFF3A3A41.toInt(), 6 * d)
+                key(c, kx, y0, kw, kh, GlassUi.alpha(pal.text, 0.10f), 6 * d)
                 val pad = 4 * d
                 val rowH = (kh - pad * (rows + 1)) / rows
                 for (rowI in 0 until rows) {
                     val y = y0 + pad + rowI * (rowH + pad)
-                    val n = if (rowI == 0) 5 else if (rowI % 2 == 1) 5 else 4
+                    val n = if (rowI % 2 == 0) 5 else 4
                     val gap = 3 * d
                     val kwid = (kw - pad * 2 - gap * (n - 1)) / n
                     for (i in 0 until n) {
@@ -2458,7 +2725,6 @@ class SettingsActivity : Activity() {
 
             when (kind) {
                 "digits" -> {
-                    // ряд цифр над клавиатурой
                     val y = top
                     val n = 6
                     val gap = 3 * d
@@ -2467,29 +2733,26 @@ class SettingsActivity : Activity() {
                     val fm = p.fontMetrics
                     for (i in 0 until n) {
                         val x = kx + i * (ww + gap)
-                        key(c, x, y, ww, 15 * d, hiCol, 3 * d)
-                        p.color = 0xFF17171B.toInt()
+                        key(c, x, y, ww, 15 * d, if (on) pal.accent else hiCol, 3 * d)
+                        p.color = if (on) pal.onAccent else pal.text
                         c.drawText((i + 1).toString(), x + ww / 2f, y + 7.5f * d - (fm.ascent + fm.descent) / 2f, p)
                     }
                     kb(top + 20 * d, 40 * d, 3)
                 }
                 "editor" -> {
-                    // панель редактора: полоски-иконки
                     val y = top
-                    val icons = listOf("|", "<", ">", "[ ]", "≡")
                     val n = 5
                     val gap = 4 * d
                     val ww = (kw - gap * (n - 1)) / n
                     for (i in 0 until n) {
                         val x = kx + i * (ww + gap)
                         key(c, x, y, ww, 13 * d, dimCol, 3 * d)
-                        line(c, x + ww * 0.25f, y + 6.5f * d, ww * 0.5f, 0xFFB8B8C4.toInt(), 2 * d)
+                        line(c, x + ww * 0.25f, y + 6.5f * d, ww * 0.5f, pal.accent, 2 * d)
                     }
                     kb(top + 18 * d, 42 * d, 3)
                 }
                 "hints" -> {
                     kb(top, 30 * d, 2)
-                    // нижний ряд и клавиша с «a» и «%»
                     val y = top + 34 * d
                     val gap = 4 * d
                     val n = 4
@@ -2497,7 +2760,7 @@ class SettingsActivity : Activity() {
                     for (i in 0 until n) key(c, kx + i * (ww + gap), y, ww, 16 * d, keyCol, 3 * d)
                     val x = kx + (ww + gap)
                     key(c, x - 2 * d, y - 9 * d, ww + 4 * d, 26 * d, hiCol, 4 * d)
-                    p.color = 0xFF17171B.toInt()
+                    p.color = pal.onAccent
                     p.textSize = 11 * d
                     var fm = p.fontMetrics
                     c.drawText("a", x + ww / 2f - 4 * d, y + 6.5f * d - (fm.ascent + fm.descent) / 2f, p)
@@ -2507,19 +2770,17 @@ class SettingsActivity : Activity() {
                 }
                 else -> {
                     kb(top, 42 * d, 3)
-                    // превью нажатой клавиши
                     val bx = kx + kw * 0.36f
                     val by = top + 18 * d
                     key(c, bx, by, 26 * d, 26 * d, hiCol, 6 * d)
-                    p.color = Color.WHITE
+                    p.color = if (on) pal.onAccent else pal.text
                     p.textSize = 13 * d
                     val fm = p.fontMetrics
                     c.drawText("B", bx + 13 * d, by + 13 * d - (fm.ascent + fm.descent) / 2f, p)
-                    // «палец»
                     p.style = Paint.Style.FILL
-                    p.color = 0xFFE3E3EC.toInt()
+                    p.color = GlassUi.alpha(pal.text, 0.7f)
                     c.drawCircle(bx + 26 * d, by + 30 * d, 6 * d, p)
-                    key(c, bx + 22 * d, by + 32 * d, 10 * d, 12 * d, 0xFFE3E3EC.toInt(), 4 * d)
+                    key(c, bx + 22 * d, by + 32 * d, 10 * d, 12 * d, GlassUi.alpha(pal.text, 0.7f), 4 * d)
                 }
             }
 
@@ -2527,8 +2788,8 @@ class SettingsActivity : Activity() {
             p.typeface = Typeface.DEFAULT
             p.textAlign = Paint.Align.LEFT
             p.textSize = 12.5f * d
-            p.color = 0xFFEDEDED.toInt()
-            val maxW = w - 20 * d
+            p.color = pal.text
+            val maxW = w - 34 * d
             val out = ArrayList<String>()
             var curLine = ""
             for (word in label.split(" ")) {
@@ -2555,21 +2816,22 @@ class SettingsActivity : Activity() {
             val cy = 18 * d
             if (on) {
                 p.style = Paint.Style.FILL
-                p.color = 0xFFE4E6F2.toInt()
+                p.color = pal.accent
                 c.drawCircle(cx, cy, 11 * d, p)
-                p.color = 0xFF1B1B21.toInt()
+                p.color = pal.onAccent
                 Icons.draw(c, "check", cx, cy, 12 * d, p)
             } else {
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 1.5f * d
-                p.color = 0xFF7C7C88.toInt()
+                p.color = pal.faint
                 c.drawCircle(cx, cy, 10.5f * d, p)
             }
+            p.style = Paint.Style.FILL
         }
     }
 
     /** Превью темы: мини-клавиатура в цветах темы. */
-    private class ThemeCardView(ctx: Context, val t: Theme, val selected: Boolean) : View(ctx) {
+    private class ThemeCardView(ctx: Context, val t: Theme, val selected: Boolean, val pal: UiPalette) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val r = RectF()
         private val d = ctx.resources.displayMetrics.density
@@ -2577,16 +2839,15 @@ class SettingsActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
-            // фон темы
             val c1 = t.color("bgStart")
             val c2 = t.color("bgEnd")
             p.style = Paint.Style.FILL
             if (Color.alpha(c1) > 0) p.color = c1
             r.set(0f, 0f, w, h)
-            c.drawRoundRect(r, 12 * d, 12 * d, p)
+            c.drawRoundRect(r, 14 * d, 14 * d, p)
             if (c2 != c1 && Color.alpha(c2) > 0) {
                 p.shader = LinearGradient(0f, 0f, w, h, c1, c2, Shader.TileMode.CLAMP)
-                c.drawRoundRect(r, 12 * d, 12 * d, p)
+                c.drawRoundRect(r, 14 * d, 14 * d, p)
                 p.shader = null
             }
             // «строки» сверху
@@ -2596,14 +2857,12 @@ class SettingsActivity : Activity() {
             r.set(30 * d, 9 * d, 52 * d, 12 * d)
             c.drawRoundRect(r, 2 * d, 2 * d, p)
 
-            // клавиши
             val kbBg = t.color("keyBg")
             val kb = if (Color.alpha(kbBg) > 8) kbBg else 0x1AFFFFFF
             val act = t.color("actionBg")
             val txt = t.color("keyText")
             val special = 0x22FFFFFF
 
-            // ряд букв A B C D
             val letters = arrayOf("A", "B", "C", "D")
             p.textAlign = Paint.Align.CENTER
             p.typeface = Typeface.DEFAULT_BOLD
@@ -2615,35 +2874,149 @@ class SettingsActivity : Activity() {
                 val x = 10 * d + i * (kw + gap)
                 val y = 22 * d
                 p.style = Paint.Style.FILL
-                p.color = if (i == 1) mixColor(kb, 0xFFFFFFFF.toInt(), 0.08f) else kb
+                p.color = if (i == 1) blendColors(kb, 0xFFFFFFFF.toInt(), 0.08f) else kb
                 r.set(x, y, x + kw, y + 22 * d)
-                c.drawRoundRect(r, 5 * d, 5 * d, p)
+                c.drawRoundRect(r, 6 * d, 6 * d, p)
                 p.color = txt
                 c.drawText(letters[i], x + kw / 2f, y + 11 * d - (fm.ascent + fm.descent) / 2f, p)
             }
-            // нижний ряд: служебная, пробел, enter
             val y2 = 49 * d
             p.style = Paint.Style.FILL
             p.color = special
             r.set(10 * d, y2, 26 * d, y2 + 18 * d)
-            c.drawRoundRect(r, 5 * d, 5 * d, p)
+            c.drawRoundRect(r, 6 * d, 6 * d, p)
             p.color = act
             r.set(30 * d, y2, w - 42 * d, y2 + 18 * d)
-            c.drawRoundRect(r, 5 * d, 5 * d, p)
+            c.drawRoundRect(r, 6 * d, 6 * d, p)
             p.color = special
             r.set(w - 38 * d, y2, w - 10 * d, y2 + 18 * d)
-            c.drawRoundRect(r, 5 * d, 5 * d, p)
+            c.drawRoundRect(r, 6 * d, 6 * d, p)
 
             if (selected) {
                 p.style = Paint.Style.STROKE
-                p.strokeWidth = 2.2f * d
-                p.color = 0xFFF2F2F8.toInt()
+                p.strokeWidth = 2.4f * d
+                p.color = pal.accent
                 r.set(1.2f * d, 1.2f * d, w - 1.2f * d, h - 1.2f * d)
-                c.drawRoundRect(r, 11 * d, 11 * d, p)
+                c.drawRoundRect(r, 13 * d, 13 * d, p)
             }
             p.style = Paint.Style.FILL
             p.textAlign = Paint.Align.LEFT
             p.typeface = Typeface.DEFAULT
+        }
+    }
+
+    /** Плитка выбора стиля: мини-превью интерфейса в цветах Minimal / Liquid / Frosted. */
+    private class StyleTileView(ctx: Context, val style: UiStyle, val selected: Boolean, val outerPal: UiPalette) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        private val card = RectF()
+        private val clipPath = Path()
+        private val d = ctx.resources.displayMetrics.density
+        private val pp = GlassUi.palette(style)
+
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val rad = 18 * d
+            r.set(0f, 0f, w, h)
+            clipPath.reset()
+            clipPath.addRoundRect(r, rad, rad, Path.Direction.CW)
+
+            // фон превью
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, 0f, 0f, h, pp.bgTop, pp.bgBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(r, rad, rad, p)
+            p.shader = null
+
+            c.save()
+            c.clipPath(clipPath)
+            // сферы
+            p.shader = RadialGradient(w * 0.86f, h * 0.14f, w * 0.8f,
+                intArrayOf(GlassUi.alpha(pp.orbA, pp.orbAlpha), GlassUi.alpha(pp.orbA, 0f)),
+                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(w * 0.86f, h * 0.14f, w * 0.8f, p)
+            p.shader = RadialGradient(w * 0.1f, h * 0.92f, w * 0.72f,
+                intArrayOf(GlassUi.alpha(pp.orbB, pp.orbAlpha * 0.8f), GlassUi.alpha(pp.orbB, 0f)),
+                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(w * 0.1f, h * 0.92f, w * 0.72f, p)
+            p.shader = null
+            c.restore()
+
+            // мини-карточка настроек
+            val cx = 10 * d
+            val cy = 12 * d
+            val cw = w - 20 * d
+            val chh = 40 * d
+            card.set(cx, cy, cx + cw, cy + chh)
+            p.shader = LinearGradient(cx, cy, cx, cy + chh, pp.cardTop, pp.cardBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(card, 11 * d, 11 * d, p)
+            p.shader = null
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f * d
+            p.color = pp.borderStrong
+            c.drawRoundRect(card, 11 * d, 11 * d, p)
+            // строчки внутри карточки
+            p.style = Paint.Style.FILL
+            p.color = GlassUi.alpha(pp.accent, 0.9f)
+            c.drawCircle(cx + 13 * d, cy + 14 * d, 5 * d, p)
+            p.color = GlassUi.alpha(pp.text, 0.85f)
+            r.set(cx + 24 * d, cy + 10 * d, cx + cw * 0.72f, cy + 15 * d)
+            c.drawRoundRect(r, 2.5f * d, 2.5f * d, p)
+            p.color = GlassUi.alpha(pp.dim, 0.7f)
+            r.set(cx + 24 * d, cy + 20 * d, cx + cw * 0.55f, cy + 24 * d)
+            c.drawRoundRect(r, 2 * d, 2 * d, p)
+            // мини-переключатель
+            p.color = GlassUi.alpha(pp.accent, 0.9f)
+            r.set(cx + cw - 34 * d, cy + 12 * d, cx + cw - 10 * d, cy + 26 * d)
+            c.drawRoundRect(r, 7 * d, 7 * d, p)
+            p.color = pp.onAccent
+            c.drawCircle(cx + cw - 17 * d, cy + 19 * d, 4.5f * d, p)
+
+            // вторая мини-карточка с кнопками
+            val cy2 = cy + chh + 7 * d
+            card.set(cx, cy2, cx + cw, cy2 + 22 * d)
+            p.shader = LinearGradient(cx, cy2, cx, cy2 + 22 * d, pp.cardTop, pp.cardBottom, Shader.TileMode.CLAMP)
+            c.drawRoundRect(card, 9 * d, 9 * d, p)
+            p.shader = null
+            p.color = pp.accent
+            r.set(cx + 6 * d, cy2 + 7 * d, cx + cw * 0.42f, cy2 + 15 * d)
+            c.drawRoundRect(r, 4 * d, 4 * d, p)
+            p.color = GlassUi.alpha(pp.text, 0.22f)
+            r.set(cx + cw * 0.48f, cy2 + 7 * d, cx + cw - 6 * d, cy2 + 15 * d)
+            c.drawRoundRect(r, 4 * d, 4 * d, p)
+
+            // подпись стиля
+            p.style = Paint.Style.FILL
+            p.typeface = Typeface.DEFAULT_BOLD
+            p.textSize = 12.5f * d
+            p.textAlign = Paint.Align.CENTER
+            p.color = pp.text
+            val fm = p.fontMetrics
+            c.drawText(style.title, w / 2f, h - 11 * d - (fm.ascent + fm.descent) / 2f, p)
+            p.textAlign = Paint.Align.LEFT
+            p.typeface = Typeface.DEFAULT
+
+            // обводка выбранного
+            if (selected) {
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2.2f * d
+                p.color = outerPal.accent
+                r.set(1.1f * d, 1.1f * d, w - 1.1f * d, h - 1.1f * d)
+                c.drawRoundRect(r, rad - 1.1f * d, rad - 1.1f * d, p)
+                // галочка
+                p.style = Paint.Style.FILL
+                p.color = outerPal.accent
+                c.drawCircle(w - 17 * d, 17 * d, 10 * d, p)
+                p.color = outerPal.onAccent
+                Icons.draw(c, "check", w - 17 * d, 17 * d, 11 * d, p)
+            } else {
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1f * d
+                p.color = outerPal.borderMid
+                r.set(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d)
+                c.drawRoundRect(r, rad, rad, p)
+            }
+            p.style = Paint.Style.FILL
         }
     }
 }

@@ -1,17 +1,35 @@
-name: Build APK
+name: Build & Release APK
+
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zkeys-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    name: Build debug & release APK
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Install Android SDK packages
         run: |
           SDK="$ANDROID_HOME"
@@ -19,11 +37,89 @@ jobs:
           if [ ! -x "$SDKM" ]; then SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1); fi
           yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SDKM" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.14.3
-      - run: gradle --no-daemon assembleRelease
+
+      - name: Build APKs
+        run: gradle --no-daemon assembleDebug assembleRelease
+
+      - name: Collect APKs and checksums
+        run: |
+          mkdir -p dist
+          VERSION_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)"
+          echo "APP_VERSION=${VERSION_NAME}" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/ZKeys-${VERSION_NAME}-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/ZKeys-${VERSION_NAME}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          {
+            echo "## ZKeys — APK ready"
+            echo ""
+            echo "| File | Size |"
+            echo "| --- | ---: |"
+            ls -lh dist/*.apk | awk '{print "| `" $9 "` | " $5 " |"}'
+            echo ""
+            echo "Install: download the APK from this run or from the GitHub Release, allow installation from unknown sources and open it."
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -lh dist
+
       - uses: actions/upload-artifact@v4
         with:
           name: ZKeys-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: dist/*
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: ZKeys-apk
+          path: dist
+
+      - name: Create release with APK assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE_APK="$(find dist -maxdepth 1 -name 'ZKeys-*.apk' ! -name '*-debug.apk' | head -1)"
+          DEBUG_APK="$(find dist -maxdepth 1 -name 'ZKeys-*-debug.apk' | head -1)"
+          if [ -z "$RELEASE_APK" ] || [ -z "$DEBUG_APK" ]; then
+            echo "Missing APK assets in dist" >&2
+            ls -la dist >&2
+            exit 1
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            "$RELEASE_APK" \
+            "$DEBUG_APK" \
+            dist/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "ZKeys ${GITHUB_REF_NAME}" \
+            --notes-file - <<EOF
+          ## ZKeys ${GITHUB_REF_NAME}
+
+          Open-source Android keyboard (IME) in Kotlin with a settings interface inspired by GlassAlarm.
+
+          ### Highlights
+          - Three visual styles: **Minimal**, **Liquid Glass** (dark translucent glass with glowing orbs and hairline specular rims) and **Frosted Glass** (light milky frosted panels).
+          - First-launch welcome screen: feature tour, style picker, quick setup toggles and the three steps to enable the keyboard.
+          - New adaptive app icon: a glass keycap with the Z mark.
+          - Settings screens, dialogs, cards, switches, chips and the floating try-it button all follow the selected glass style.
+          - Swipe typing, smart suggestions, emoji panel, voice input, AI text editor (OpenRouter / OpenAI-compatible / Gemini / local SmolLM) and snow effects.
+          - No ads, no tracking. Licensed under GNU GPL v3.0.
+
+          ### Install
+          1. Download the ZKeys APK below (the file without "-debug" is the release build).
+          2. Allow installing unknown apps for your file manager or browser.
+          3. Open the APK and install.
+          4. On first launch pick a style, then enable ZKeys in Settings → System → Languages & input → On-screen keyboard → Manage on-screen keyboards.
+
+          SHA-256 checksums are attached in SHA256SUMS.txt.
+          EOF
