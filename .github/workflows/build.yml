@@ -110,9 +110,13 @@ jobs:
           ### Highlights
           - Three visual styles: **Minimal**, **Liquid Glass** (dark translucent glass with glowing orbs and hairline specular rims) and **Frosted Glass** (light milky frosted panels).
           - First-launch welcome screen: feature tour, style picker, quick setup toggles and the three steps to enable the keyboard.
-          - New adaptive app icon: a glass keycap with the Z mark.
-          - Settings screens, dialogs, cards, switches, chips and the floating try-it button all follow the selected glass style.
-          - Swipe typing, smart suggestions, emoji panel, voice input, AI text editor (OpenRouter / OpenAI-compatible / Gemini / local SmolLM) and snow effects.
+          - Reworked **Appearance** screen with a live keyboard preview, inline size sliders, floating keyboard mode, system insets and a **Liquid Glass** switch that turns the whole keyboard into dark liquid glass.
+          - **29 keyboard themes** (Ocean Glass, Sunset Glass, Graphite, Midnight Blue, Nord, Dracula, Sakura, Mint, Coffee, Solarized Light, Cyberpunk, Lavender, Paper, Neon Green, AMOLED Red and more).
+          - **Any accent colour**: 12 swatches or a custom colour picks the main colour of the whole app interface.
+          - **100% local**: telemetry switch removed; the local LLM works only with a model file you pick yourself (any file format, no network downloads). A button opens the ZKeys GitHub releases page.
+          - Fixed distorted keyboard after switching from another IME (theme, blur, size and insets are refreshed on show).
+          - Adaptive app icon: a glass keycap with the Z mark.
+          - Swipe typing, smart suggestions, emoji panel, voice input, AI text editor (OpenRouter / OpenAI-compatible / Gemini / local model) and snow effects.
           - No ads, no tracking. Licensed under GNU GPL v3.0.
 
           ### Install
