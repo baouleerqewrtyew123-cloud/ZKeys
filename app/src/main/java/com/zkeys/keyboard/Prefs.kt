@@ -63,6 +63,11 @@ class Prefs private constructor(ctx: Context) {
         get() = sp.getInt("uiAccent", 0)
         set(v) = sp.edit().putInt("uiAccent", v).apply()
 
+    /** Сила Liquid Glass / Frosted Glass: 0 — слабо, 1 — сильно, 2 — очень мощно. */
+    var glassLevel: Int
+        get() = sp.getInt("glassLevel", 1)
+        set(v) = sp.edit().putInt("glassLevel", v).apply()
+
     // ---- тема ----
     var themeJson: String
         get() = sp.getString("theme", null) ?: Presets.list[0].second.toJson()

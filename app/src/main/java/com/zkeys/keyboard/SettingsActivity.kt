@@ -102,7 +102,7 @@ class SettingsActivity : Activity() {
     private lateinit var fabView: FabView
 
     /** Текущая палитра стиля (Minimal / Liquid Glass / Frosted Glass). */
-    private val pal: UiPalette get() = GlassUi.palette(UiStyle.from(prefs.uiStyle), prefs.uiAccent)
+    private val pal: UiPalette get() = GlassUi.palette(UiStyle.from(prefs.uiStyle), prefs.uiAccent, prefs.glassLevel)
     private val BG: Int get() = pal.bgBottom
     private val WELCOME_BG: Int get() = pal.bgBottom
     private val CARD: Int get() = pal.cardAvg
@@ -639,6 +639,7 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (page == "welcome") showPage("welcome")
+        else if (page == "log" && ::logHost.isInitialized) fillLog()
     }
 
     private fun loadBg(): Bitmap? {
@@ -696,6 +697,7 @@ class SettingsActivity : Activity() {
         testOverlay.animate().alpha(0f).setDuration(140).withEndAction {
             testOverlay.visibility = View.GONE
             if (page == "welcome") startImeWatch()
+            if (page == "log" && ::logHost.isInitialized) fillLog()
         }.start()
     }
 
@@ -797,6 +799,18 @@ class SettingsActivity : Activity() {
     }
 
     /** Выбор стиля интерфейса. По желанию подбирает подходящую тему клавиатуры. */
+    /** Сила стекла: меняет и интерфейс (палитра), и параметры стеклянной клавиатуры. */
+    private fun applyGlassLevelToTheme(level: Int) {
+        cur.put("glass", true)
+        cur.put("glassBlur", when (level) { 0 -> 20f; 1 -> 60f; else -> 100f })
+        cur.put("glassGloss", when (level) { 0 -> 22f; 1 -> 55f; else -> 88f })
+        cur.put("glassRim", when (level) { 0 -> 35f; 1 -> 75f; else -> 100f })
+        cur.put("bgDim", when (level) { 0 -> 25f; 1 -> 35f; else -> 55f })
+        cur.put("shadow", when (level) { 0 -> 0f; 1 -> 1f; else -> 2f })
+        cur.put("pressScale", when (level) { 0 -> 1.03f; 1 -> 1.08f; else -> 1.14f })
+        saveTheme()
+    }
+
     private fun selectStyle(style: UiStyle, applyKeyboardTheme: Boolean = true) {
         if (UiStyle.from(prefs.uiStyle) == style && !applyKeyboardTheme) return
         prefs.uiStyle = style.ordinal
@@ -804,11 +818,10 @@ class SettingsActivity : Activity() {
             val preset = Presets.list.firstOrNull { it.first == style.preset }
             if (preset != null) {
                 cur = preset.second.copy()
-                saveTheme()
+                if (style != UiStyle.MINIMAL) applyGlassLevelToTheme(prefs.glassLevel) else saveTheme()
             }
         }
         refreshChrome()
-        toast("Стиль: ${style.title}")
         showPage(if (page == "search") lastPage else page)
     }
 
@@ -1315,7 +1328,7 @@ class SettingsActivity : Activity() {
         content.addView(labelView("ПРЕВЬЮ КЛАВИАТУРЫ"))
         val preview = KeyboardPreviewView(this, cur, prefs, pal)
         content.addView(preview, vlp(dp(8f)))
-        val repaint: () -> Unit = { preview.invalidate() }
+        val repaint: () -> Unit = { preview.requestLayout(); preview.invalidate() }
 
         content.addView(labelView("РАЗМЕР"))
         addCard(cardOf(
@@ -1324,36 +1337,55 @@ class SettingsActivity : Activity() {
             inlineSliderRow("fontPct", repaint)
         ), dp(8f))
 
+        content.addView(labelView("ПОДБОРОДОК И ОТСТУПЫ"))
+        addCard(cardOf(
+            themeSliderRow("padBottom", "Высота подбородка", "Пустое место под нижним рядом клавиш: увеличивайте, чтобы кнопки были выше панели смены клавиатуры и навигации", repaint),
+            themeSliderRow("padTop", "Отступ над клавишами", "Поле между верхней панелью и первым рядом клавиш", repaint)
+        ), dp(8f))
+
         content.addView(labelView("ОКНО КЛАВИАТУРЫ"))
         addCard(cardOf(
             bToggle("sysInsets", "Системные отступы", "Учитывать навигационную панель Android снизу"),
             bToggle("floatMode", "Плавающий режим", "Клавиатура парит по центру экрана с закруглёнными краями"),
             toggleRow("Режим одной руки", "Расположить клавиши ближе к краю экрана для удобного набора одной рукой", prefs.choice("oneHand") != 0) { on ->
                 prefs.putChoice("oneHand", if (on) 1 else 0)
-                toast(if (on) "Режим одной руки включён" else "Режим одной руки выключен")
             }
         ), dp(8f))
 
         content.addView(labelView("СТЕКЛО"))
         val liquidOn = UiStyle.from(prefs.uiStyle) == UiStyle.LIQUID
-        addCard(cardOf(
-            toggleRow(
-                "Liquid Glass на всей клавиатуре",
-                "Включает тёмное жидкое стекло целиком: светящиеся сферы, блики, ободы, размытие и объёмные клавиши. Выключение возвращает Minimal",
-                liquidOn
-            ) { on ->
-                val style = if (on) UiStyle.LIQUID else UiStyle.MINIMAL
-                prefs.uiStyle = style.ordinal
-                val preset = Presets.list.firstOrNull { it.first == style.preset }
-                if (preset != null) {
-                    cur = preset.second.copy()
-                    saveTheme()
-                }
+        val glassCard = card()
+        glassCard.addView(toggleRow(
+            "Liquid Glass (интерфейс + клавиатура)",
+            "Включает жидкое стекло целиком: и оформление приложения, и все клавиши со сферами, бликами, ободами и размытием. Выключение возвращает Minimal",
+            liquidOn
+        ) { on ->
+            selectStyle(if (on) UiStyle.LIQUID else UiStyle.MINIMAL, true)
+        })
+        glassCard.addView(divider())
+        val levelCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(14f), 0, dp(14f))
+        }
+        levelCol.addView(tv("Сила стекла", 18f))
+        levelCol.addView(tv("Насколько мощными будут блики, сферы, ободы и размытие", 13f, DIM).apply {
+            setPadding(0, dp(4f), 0, dp(10f))
+        })
+        val levelFlow = flow()
+        val levelNames = listOf("Слабо", "Сильно", "Очень мощно")
+        val curLevel = prefs.glassLevel.coerceIn(0, 2)
+        for ((i, nm) in levelNames.withIndex()) {
+            val v = chip(nm, curLevel == i) {
+                prefs.glassLevel = i
+                if (UiStyle.from(prefs.uiStyle) != UiStyle.MINIMAL) applyGlassLevelToTheme(i)
                 refreshChrome()
-                toast(if (on) "Liquid Glass включён" else "Включён Minimal")
                 showPage("look")
             }
-        ), dp(8f))
+            levelFlow.addView(v)
+        }
+        levelCol.addView(levelFlow)
+        glassCard.addView(levelCol)
+        addCard(glassCard, dp(8f))
         content.addView(tv("Frosted Glass, готовые темы и свой основной цвет — в разделе «Темы».", 12.5f, FAINT).apply {
             setPadding(dp(8f), dp(2f), dp(8f), dp(8f))
             setLineSpacing(dpf(2f), 1f)
@@ -1393,6 +1425,47 @@ class SettingsActivity : Activity() {
                 val v = p.min + pr * p.step
                 value.text = fmtNum(p, v)
                 prefs.putNum(id, v)
+                onChanged?.invoke()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        col.addView(sb, vlp(dp(2f)))
+        return col
+    }
+
+    /** Ползунок свойства темы (например, высота подбородка) прямо в карточке. */
+    private fun themeSliderRow(id: String, title: String, desc: String, onChanged: (() -> Unit)? = null): View {
+        val p = Schema.byId.getValue(id)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(14f), 0, dp(10f))
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(tv(title, 18f), LinearLayout.LayoutParams(0, WRAP, 1f))
+        val value = tv(fmtNum(p, cur.num(id)), 14f, ACC, bold = true)
+        head.addView(value)
+        col.addView(head)
+        col.addView(tv(desc, 13f, DIM).apply {
+            setPadding(0, dp(3f), 0, 0)
+            setLineSpacing(dpf(1.5f), 1f)
+        })
+        val steps = ((p.max - p.min) / p.step).roundToInt().coerceAtLeast(1)
+        val sb = SeekBar(this)
+        sb.max = steps
+        sb.progress = ((cur.num(id) - p.min) / p.step).roundToInt().coerceIn(0, steps)
+        sb.progressTintList = ColorStateList.valueOf(pal.accent)
+        sb.thumbTintList = ColorStateList.valueOf(pal.accent)
+        sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, pr: Int, user: Boolean) {
+                if (!user) return
+                val v = p.min + pr * p.step
+                value.text = fmtNum(p, v)
+                cur.put(id, v)
+                saveTheme()
                 onChanged?.invoke()
             }
             override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -1928,6 +2001,8 @@ class SettingsActivity : Activity() {
             setPadding(0, dp(8f), 0, dp(8f))
         }
         bar.addView(tv("Записей: ${all.size}", 14f, DIM), LinearLayout.LayoutParams(0, WRAP, 1f))
+        val refresh = chip("Обновить", false) { fillLog() }
+        bar.addView(refresh, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(6f) })
         val rewind = chip("Отмотать", false) {
             val back = InputLog.rewindLast(this)
             if (back.isNotEmpty()) toast("Убрана последняя запись")
@@ -3164,7 +3239,8 @@ class SettingsActivity : Activity() {
         private val d = ctx.resources.displayMetrics.density
 
         override fun onMeasure(w: Int, h: Int) {
-            setMeasuredDimension(MeasureSpec.getSize(w), (212 * d).toInt())
+            val chin = theme.num("padBottom").coerceIn(0f, 80f) * 0.55f * d
+            setMeasuredDimension(MeasureSpec.getSize(w), (212 * d + chin).toInt())
         }
 
         override fun onDraw(c: Canvas) {
@@ -3308,6 +3384,15 @@ class SettingsActivity : Activity() {
             key(bg.left + pad, y, sideW, rowH, spFill, null)
             key(bg.left + pad + sideW + gap, y, midW, rowH, GlassUi.alpha(pal.text, 0.10f), "Пробел", pal.dim)
             key(bg.right - pad - sideW, y, sideW, rowH, actFill, "➜", actText)
+
+            // подбородок: пустое место под клавишами (как панель смены клавиатуры)
+            val chinDp = theme.num("padBottom").coerceIn(0f, 80f)
+            if (chinDp > 1f) {
+                val markerY = bottom - chinDp * 0.55f * d * 0.5f
+                r.set(bg.centerX() - 28 * d, markerY - 2 * d, bg.centerX() + 28 * d, markerY + 2 * d)
+                p.color = GlassUi.alpha(pal.text, 0.18f)
+                c.drawRoundRect(r, 2 * d, 2 * d, p)
+            }
             c.restore()
 
             p.style = Paint.Style.STROKE

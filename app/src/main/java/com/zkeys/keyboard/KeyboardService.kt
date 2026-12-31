@@ -786,6 +786,8 @@ class KeyboardService : InputMethodService(),
         if (curWord.isNotEmpty()) ic.deleteSurroundingText(curWord.length, 0)
         ic.commitText("$s ", 1)
         ic.endBatchEdit()
+        if (typedBefore.isNotEmpty()) InputLog.add(this, 'd', typedBefore)
+        InputLog.add(this, 'i', "$s ")
         learnWithContext(s, ctx)
         // Backspace сразу после выбора подсказки тоже вернёт набранное слово.
         if (typedBefore.isNotEmpty() && !s.equals(typedBefore, ignoreCase = true)) {

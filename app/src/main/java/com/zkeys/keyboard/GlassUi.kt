@@ -102,8 +102,21 @@ object GlassUi {
     fun dp(ctx: Context, v: Float): Int = (v * ctx.resources.displayMetrics.density).toInt()
     fun alpha(color: Int, a: Float): Int = withAlpha(color, a)
 
-    fun palette(style: UiStyle, accentOverride: Int = 0): UiPalette {
-        val base = paletteBase(style)
+    fun palette(style: UiStyle, accentOverride: Int = 0, glassLevel: Int = 1): UiPalette {
+        var base = paletteBase(style)
+        val lv = glassLevel.coerceIn(0, 2)
+        if (lv != 1 && style != UiStyle.MINIMAL) {
+            val orbK = when (lv) { 0 -> 0.55f; 2 -> 1.4f; else -> 1f }
+            val aK = when (lv) { 0 -> 0.72f; 2 -> 1.18f; else -> 1f }
+            base = base.copy(
+                orbAlpha = (base.orbAlpha * orbK).coerceAtMost(0.95f),
+                cardTop = withAlpha(base.cardTop, Color.alpha(base.cardTop) / 255f * aK),
+                cardBottom = withAlpha(base.cardBottom, Color.alpha(base.cardBottom) / 255f * aK),
+                glossTop = withAlpha(base.glossTop, Color.alpha(base.glossTop) / 255f * aK),
+                borderStrong = withAlpha(base.borderStrong, Color.alpha(base.borderStrong) / 255f * aK),
+                borderMid = withAlpha(base.borderMid, Color.alpha(base.borderMid) / 255f * aK)
+            )
+        }
         if (Color.alpha(accentOverride) == 0) return base
         val acc = accentOverride or 0xFF000000.toInt()
         val acc2 = blendColors(acc, WHITE, if (base.isLight) 0.22f else 0.30f)

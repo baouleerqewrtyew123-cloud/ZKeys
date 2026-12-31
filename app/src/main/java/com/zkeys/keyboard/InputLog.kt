@@ -62,8 +62,8 @@ object InputLog {
             val now = System.currentTimeMillis()
             val last = if (arr.length() > 0) arr.optJSONObject(arr.length() - 1) else null
             if (last != null && last.optString("k") == kind.toString() && now - last.optLong("t") < 2000) {
-                last.put("t", now)
-                last.put("s", last.optString("s") + text)
+                val merged = last.optString("s") + text
+                arr.put(arr.length() - 1, JSONObject().put("t", now).put("k", kind.toString()).put("s", merged))
             } else {
                 arr.put(JSONObject().put("t", now).put("k", kind.toString()).put("s", text))
             }
