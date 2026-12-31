@@ -79,7 +79,7 @@ data class UiPalette(
     val thumbOn: Int,
     val thumbOff: Int,
 ) {
-    val cardAvg: Int get() = blend(cardTop, cardBottom, 0.5f)
+    val cardAvg: Int get() = blendColors(cardTop, cardBottom, 0.5f)
 }
 
 private fun withAlpha(color: Int, a: Float): Int =
