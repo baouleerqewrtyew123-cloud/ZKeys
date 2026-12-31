@@ -1308,7 +1308,7 @@ class SettingsActivity : Activity() {
         content.addView(labelView("СТИЛЬ"))
         content.addView(styleSwitcherRow(), vlp(dp(2f)))
         content.addView(tv(UiStyle.from(prefs.uiStyle).desc, 13f, DIM).apply {
-            setPadding(dp(8f), dp(10f), dp(8f), dp(0))
+            setPadding(dp(8f), dp(10f), dp(8f), dp(0f))
             setLineSpacing(dpf(2.5f), 1f)
         }, vlp(dp(2f)))
 
@@ -2318,11 +2318,11 @@ class SettingsActivity : Activity() {
         r.addView(sw, LinearLayout.LayoutParams(dp(36f), dp(24f)))
         r.addView(lab, LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = dp(12f) })
         r.setOnClickListener {
-            pickColor(cur.color(p.id)) { col ->
+            pickColor(cur.color(p.id), onLive = { col ->
                 cur.put(p.id, col)
                 saveTheme()
                 paint()
-            }
+            })
         }
         c.addView(r, vlp())
     }
@@ -2441,7 +2441,7 @@ class SettingsActivity : Activity() {
                 if (c.moveToFirst()) name = c.getString(0) ?: name
             }
         } catch (e: Throwable) {}
-        name = name.replace(Regex("[^A-Za-z0-9._\-]"), "_").ifBlank { "model.bin" }
+        name = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "model.bin" }
         toast("Копирую файл модели…")
         Thread {
             val err = try {
