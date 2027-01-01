@@ -108,6 +108,7 @@ jobs:
           Open-source Android keyboard (IME) in Kotlin with a settings interface inspired by GlassAlarm.
 
           ### Highlights
+          - **Lighter APK**: resource shrinking, compressed native libraries and ARM-only libs (about 55 MB → 12 MB).
           - Three visual styles: **Minimal**, **Liquid Glass** (dark translucent glass with glowing orbs and hairline specular rims) and **Frosted Glass** (light milky frosted panels).
           - First-launch welcome screen: feature tour, style picker, quick setup toggles and the three steps to enable the keyboard.
           - Reworked **Appearance** screen with a live keyboard preview, inline size sliders, floating keyboard mode, system insets and a **Liquid Glass** switch that turns the whole keyboard into dark liquid glass.
