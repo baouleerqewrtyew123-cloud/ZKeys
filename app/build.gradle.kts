@@ -16,17 +16,23 @@ android {
         applicationId = "com.zkeys.keyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.2.1"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // подпись debug-ключом, чтобы release-APK сразу устанавливался (быстрый, с R8)
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    packaging {
+        // Сжимаем нативные библиотеки внутри APK — файл для скачивания заметно меньше.
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
     lint {
