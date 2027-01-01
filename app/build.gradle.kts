@@ -18,6 +18,10 @@ android {
         targetSdk = 36
         versionCode = 4
         versionName = "1.2.1"
+        // x86/x86_64 нужны только эмулятору; нативные библиотеки MediaPipe для ARM заметно легче.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
